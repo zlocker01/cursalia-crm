@@ -1,19 +1,22 @@
-import { getUserId } from "@/data/getUserIdServer";
-import { redirect } from "next/navigation";
-import { getUserById } from "@/data/users/getUserById";
-import { ProfilePersonalInfo } from "@/components/profile/profilePersonalInfo";
-import { ProfilePreferences } from "@/components/profile/profile-preferences";
-import { ProfileSecurity } from "@/components/profile/profile-security";
+export const dynamic = 'force-dynamic';
+
+import { getUserId } from '@/data/getUserIdServer';
+import { getUserById } from '@/data/users/getUserById';
+import { ProfilePersonalInfo } from '@/components/profile/profilePersonalInfo';
+import { ProfilePreferences } from '@/components/profile/profile-preferences';
+import { ProfileSecurity } from '@/components/profile/profile-security';
 
 export default async function EmployeeProfile() {
   const userId = await getUserId();
+  console.log('EmployeeProfile - userId:', userId);
   if (!userId) {
-    redirect('/login');
+    return <div>Usuario no autenticado</div>;
   }
   const user = await getUserById(userId);
+  console.log('EmployeeProfile - user:', user);
 
-  if (user?.role !== 'empleado') {
-    redirect('/login');
+  if (!user) {
+    return <div>Usuario no encontrado</div>;
   }
 
   return (

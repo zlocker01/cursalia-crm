@@ -1,11 +1,17 @@
-import { createClient } from "@/utils/supabase/server";
+import { getSupabaseAdmin } from "@/utils/supabase/admin";
 import { getUserId } from "./getUserIdServer";
 
 export const getUserRole = async (): Promise<string | null> => {
-  const supabase = await createClient();
   const userId = await getUserId();
 
-  const { data, error } = await supabase
+  if (!userId) {
+    console.error("No user ID found");
+    return null;
+  }
+
+  const supabaseAdmin = await getSupabaseAdmin();
+
+  const { data, error } = await supabaseAdmin
     .from("users")
     .select("role")
     .eq("id", userId)

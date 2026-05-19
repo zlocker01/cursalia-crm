@@ -1,10 +1,15 @@
-import { redirect } from "next/navigation";
-import { getUserRole } from "@/data/getUserRole";
+import { redirect } from 'next/navigation';
+import { getUserRole } from '@/data/getUserRole';
 
 export default async function Home() {
   const userRole = await getUserRole();
-  if (userRole === "admin") {
-    redirect("/session/admin/dashboard");
+  console.log('User role:', userRole);
+
+  if (userRole === 'admin') {
+    redirect('/session/admin/dashboard');
+  } else if (userRole === 'empleado' || userRole === 'employee') {
+    redirect('/session/employee/profile');
+  } else {
+    redirect('/login');
   }
-  redirect("/session/employee/profile");
 }

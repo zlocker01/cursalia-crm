@@ -1,10 +1,9 @@
-import { createClient } from "@/utils/supabase/server";
+import { getSupabaseAdmin } from "@/utils/supabase/admin";
 
 export const getUserById = async (user_id: string) => {
   try {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
+    const supabaseAdmin = await getSupabaseAdmin();
+    const { data, error } = await supabaseAdmin
       .from("users")
       .select("*")
       .eq("id", user_id)

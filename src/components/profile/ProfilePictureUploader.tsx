@@ -64,14 +64,10 @@ export function ProfilePictureUploader({
       onUploadSuccess(urlData.publicUrl);
 
       // Actualizar el campo avatar_url en la base de datos
-      const { data: updatedUser, error: updateError } = await supabase
-        .from("users")
-        .update({ avatar_url: urlData.publicUrl })
-        .eq("id", userId)
-        .select();
+      const updatedUser = await updateUser(userId, { avatar_url: urlData.publicUrl });
 
-      if (updateError) {
-        throw updateError;
+      if (!updatedUser) {
+        throw new Error("Error al actualizar el usuario");
       }
 
       console.log("🚀 ~ handleFileChange ~ updatedUser:", updatedUser);
