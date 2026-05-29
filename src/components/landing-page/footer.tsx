@@ -21,7 +21,7 @@ export default async function Footer() {
 
   return (
     <footer className="relative py-12 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/30 via-blue-50/40 to-secondary/30 dark:from-blue-700/40 dark:via-transparent dark:to-white/20 -z-10" />
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-cream/40 to-secondary/25 dark:from-primary/30 dark:via-transparent dark:to-secondary/20 -z-10" />
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="space-y-4">

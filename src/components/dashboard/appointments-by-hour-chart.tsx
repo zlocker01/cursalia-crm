@@ -60,7 +60,7 @@ export function AppointmentsByHourChart({
         <Bar
           dataKey="citas"
           name="Número de citas"
-          fill="#82ca9d"
+          fill="#D8B8B2"
           barSize={30}
           radius={4}
         />

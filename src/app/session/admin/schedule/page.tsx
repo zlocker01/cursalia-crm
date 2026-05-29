@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { WorkingHours } from '@/components/schedule/working-hours';
 import { NonWorkingDays } from '@/components/schedule/non-working-days';
 import { useToast } from '@/components/ui/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
 import type { Schedule } from '@/interfaces/schedule/Schedule';
 
 const dayIds = [
@@ -161,9 +162,40 @@ export default function SchedulePage() {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-4 items-center justify-center h-screen">
-        <p className="text-xl">Cargando configuración de horarios...</p>
-        {/* Podrías agregar un spinner aquí */}
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-9 w-72" />
+          <Skeleton className="h-4 w-[420px] max-w-full" />
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <Skeleton className="h-10 w-44" />
+            <Skeleton className="h-10 w-44" />
+          </div>
+
+          <div className="border rounded-lg">
+            <div className="p-6 space-y-2">
+              <Skeleton className="h-6 w-56" />
+              <Skeleton className="h-4 w-[520px] max-w-full" />
+            </div>
+            <div className="p-6 pt-0 space-y-4">
+              {Array.from({ length: 7 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4"
+                >
+                  <Skeleton className="h-5 w-28" />
+                  <div className="flex flex-1 gap-2">
+                    <Skeleton className="h-10 w-28" />
+                    <Skeleton className="h-10 w-28" />
+                    <Skeleton className="h-10 w-24" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

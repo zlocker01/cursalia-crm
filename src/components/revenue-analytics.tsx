@@ -111,13 +111,13 @@ export function RevenueAnalytics() {
                 <YAxis />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "var(--background)",
-                    borderColor: "var(--border)",
+                    backgroundColor: "hsl(var(--background))",
+                    borderColor: "hsl(var(--border))",
                     borderWidth: "1px",
                     borderRadius: "0.375rem",
                     boxShadow:
                       "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-                    color: "var(--foreground)",
+                    color: "hsl(var(--foreground))",
                     padding: "8px 12px",
                   }}
                   formatter={(value) => [`$${value.toLocaleString()}`, ""]}
@@ -127,11 +127,11 @@ export function RevenueAnalytics() {
                 <Line
                   type="monotone"
                   dataKey="ingresos"
-                  stroke="#8884d8"
+                  stroke="#C9A7A1"
                   activeDot={{ r: 8 }}
                 />
-                <Line type="monotone" dataKey="gastos" stroke="#82ca9d" />
-                <Line type="monotone" dataKey="beneficio" stroke="#ffc658" />
+                <Line type="monotone" dataKey="gastos" stroke="#D8B8B2" />
+                <Line type="monotone" dataKey="beneficio" stroke="#B89B68" />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -147,13 +147,13 @@ export function RevenueAnalytics() {
                 <YAxis />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "var(--background)",
-                    borderColor: "var(--border)",
+                    backgroundColor: "hsl(var(--background))",
+                    borderColor: "hsl(var(--border))",
                     borderWidth: "1px",
                     borderRadius: "0.375rem",
                     boxShadow:
                       "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-                    color: "var(--foreground)",
+                    color: "hsl(var(--foreground))",
                     padding: "8px 12px",
                   }}
                   formatter={(value) => [`$${value.toLocaleString()}`, ""]}
@@ -164,22 +164,22 @@ export function RevenueAnalytics() {
                   type="monotone"
                   dataKey="ingresos"
                   stackId="1"
-                  stroke="#8884d8"
-                  fill="#8884d8"
+                  stroke="#C9A7A1"
+                  fill="#C9A7A1"
                 />
                 <Area
                   type="monotone"
                   dataKey="gastos"
                   stackId="2"
-                  stroke="#82ca9d"
-                  fill="#82ca9d"
+                  stroke="#D8B8B2"
+                  fill="#D8B8B2"
                 />
                 <Area
                   type="monotone"
                   dataKey="beneficio"
                   stackId="3"
-                  stroke="#ffc658"
-                  fill="#ffc658"
+                  stroke="#B89B68"
+                  fill="#B89B68"
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -196,22 +196,22 @@ export function RevenueAnalytics() {
                 <YAxis />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "var(--background)",
-                    borderColor: "var(--border)",
+                    backgroundColor: "hsl(var(--background))",
+                    borderColor: "hsl(var(--border))",
                     borderWidth: "1px",
                     borderRadius: "0.375rem",
                     boxShadow:
                       "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-                    color: "var(--foreground)",
+                    color: "hsl(var(--foreground))",
                     padding: "8px 12px",
                   }}
                   formatter={(value) => [`$${value.toLocaleString()}`, ""]}
                   labelStyle={{ fontWeight: "bold", marginBottom: "4px" }}
                 />
                 <Legend />
-                <Bar dataKey="ingresos" fill="#8884d8" />
-                <Bar dataKey="gastos" fill="#82ca9d" />
-                <Bar dataKey="beneficio" fill="#ffc658" />
+                <Bar dataKey="ingresos" fill="#C9A7A1" />
+                <Bar dataKey="gastos" fill="#D8B8B2" />
+                <Bar dataKey="beneficio" fill="#B89B68" />
               </BarChart>
             </ResponsiveContainer>
           )}

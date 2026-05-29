@@ -121,7 +121,9 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
                                 )}
                               </div>
                               <CardContent className="p-4">
-                                <h3 className="font-medium">{item.title}</h3>
+                                <h3 className="font-medium">
+                                  {item.title || 'Imagen de galería'}
+                                </h3>
                                 {item.description && (
                                   <p className="text-sm text-muted-foreground">
                                     {item.description}

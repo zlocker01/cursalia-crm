@@ -46,8 +46,8 @@ export default function NotFound() {
               <div className="h-16 w-16 rounded-full bg-primary/10 p-3 mx-auto animate-bounce">
                 <Compass className="h-full w-full text-primary" />
               </div>
-              <h1 className="text-2xl font-bold tracking-tight">
-                Ortoestetik - Página no encontrada
+              <h1 className="text-2xl font-bold tracking-tight font-serif">
+                Carla Ruiz - Página no encontrada
               </h1>
             </div>
           </div>

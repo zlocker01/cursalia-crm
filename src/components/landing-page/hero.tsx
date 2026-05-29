@@ -2,47 +2,58 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import type { HeroSection } from '@/interfaces/heroSection/Interface';
 import { useId } from 'react';
-import GraduationCarousel from './graduationCarousel';
 
 export default function Hero({ data }: { data: HeroSection }) {
   const heroId = useId();
+
   return (
     <section id={heroId} className="relative overflow-hidden mt-24 md:mt-20">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/30 via-blue-50/40 to-secondary/30 dark:from-blue-700/40 dark:via-transparent dark:to-white/50 -z-10" />
+      {/* Fondo de mármol */}
+      <div
+        className="absolute inset-0 -z-10 bg-cover bg-center"
+        style={{
+          backgroundImage: 'url(/landing-page/marmol-bg.avif)',
+        }}
+      />
+      {/* Overlay de rosa para modo claro */}
+      <div className="absolute inset-0 -z-10 bg-primary/20 dark:bg-darkNude/40" />
+      {/* Overlay oscuro para modo dark */}
+      <div className="absolute inset-0 -z-10 bg-cream/15 dark:bg-darkBackground/70" />
+
       <div className="container mx-auto px-4 py-12 md:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6 text-center lg:text-left">
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight">
-              <span className="block text-primary">{data.title}</span>
-              <span className="block mt-2">{data.subtitle}</span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium tracking-tight">
+              <span className="block text-foreground">{data.title}</span>
+              <span className="block mt-2 text-muted">{data.subtitle}</span>
             </h1>
-            <p className="text-lg md:text-xl text-muted-foreground max-w-xl mx-auto lg:mx-0">
+            <p className="text-lg md:text-xl text-mutedText max-w-xl mx-auto lg:mx-0">
               {data.text}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              {/* promotions button for graduation session
-              <Button size="lg" asChild>
-                <Link href="#promotions">Ver Promociones de Graduación
-                  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" className="bi bi-mortarboard-fill ml-2" viewBox="0 0 16 16">
-                    <path d="M8.211 2.047a.5.5 0 0 0-.422 0l-7.5 3.5a.5.5 0 0 0 .025.917l7.5 3a.5.5 0 0 0 .372 0L14 7.14V13a1 1 0 0 0-1 1v2h3v-2a1 1 0 0 0-1-1V6.739l.686-.275a.5.5 0 0 0 .025-.917z" />
-                    <path d="M4.176 9.032a.5.5 0 0 0-.656.327l-.5 1.7a.5.5 0 0 0 .294.605l4.5 1.8a.5.5 0 0 0 .372 0l4.5-1.8a.5.5 0 0 0 .294-.605l-.5-1.7a.5.5 0 0 0-.656-.327L8 10.466z" />
-                  </svg></Link>
-              </Button> */}
-              <Button size="lg" asChild>
+              <Button
+                size="lg"
+                asChild
+                className="bg-primary hover:bg-primary/90 text-white shadow-luxury"
+              >
                 <Link href="/citas">Agenda tu cita</Link>
               </Button>
-              <Button size="lg" variant="outline" asChild>
+              <Button
+                size="lg"
+                variant="outline"
+                asChild
+                className="border-blush text-text hover:bg-blush/30"
+              >
                 <Link href="#services">Ver servicios</Link>
               </Button>
             </div>
           </div>
-          <div className="relative md:h-[800px] md:h-[900px] rounded-2xl overflow-hidden  -my-16 md:-m-40">
+          <div className="relative w-full h-[340px] sm:h-[420px] md:h-[420px] lg:h-[540px] rounded-2xl overflow-hidden ">
             <img
               src={data.image}
               alt={data.title}
               className="w-full h-full object-cover"
             />
-            {/* <GraduationCarousel /> */}
           </div>
         </div>
       </div>

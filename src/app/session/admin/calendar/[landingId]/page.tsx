@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { useToast } from "@/components/ui/use-toast";
 import { useCalendarData } from "@/hooks/calendar/useCalendarData";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Plus } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
@@ -84,13 +85,24 @@ export default function CalendarPage() {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.details || "Error al guardar la cita");
+        const raw = await response.text();
+        let message = "Error al guardar la cita";
+        try {
+          const errorData = JSON.parse(raw);
+          message =
+            errorData?.message ||
+            errorData?.details ||
+            errorData?.error ||
+            message;
+        } catch {
+          if (raw) message = raw;
+        }
+        throw new Error(message);
       }
 
-      const result = await response.json();
+      const result = await response.json().catch(() => null);
 
-      if (result.success) {
+      if (result?.success) {
         toast({
           title: "Cita guardada",
           description: "La cita se ha guardado correctamente.",
@@ -101,7 +113,11 @@ export default function CalendarPage() {
         // Recargar los datos para mostrar la nueva cita
         mutate();
       } else {
-        throw new Error(result.error || "Error desconocido al guardar la cita");
+        throw new Error(
+          result?.message ||
+            result?.error ||
+            "Error desconocido al guardar la cita",
+        );
       }
     } catch (error) {
       console.error("Error saving appointment:", error);
@@ -118,8 +134,45 @@ export default function CalendarPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        Cargando...
+      <div className="container mx-auto p-4 space-y-6">
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div className="flex flex-col gap-2 w-full">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-4 w-80" />
+            <Skeleton className="h-4 w-56" />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto self-end md:self-auto">
+            <Skeleton className="h-10 w-40" />
+            <Skeleton className="h-10 w-40" />
+          </div>
+        </div>
+
+        <div className="w-full grid grid-cols-1 lg:grid-cols-10 gap-4">
+          <div className="col-span-1 lg:col-span-7">
+            <div className="border rounded-lg p-4 space-y-4">
+              <div className="flex items-center justify-between">
+                <Skeleton className="h-7 w-48" />
+                <div className="flex gap-2">
+                  <Skeleton className="h-9 w-9 rounded-md" />
+                  <Skeleton className="h-9 w-9 rounded-md" />
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-2">
+                {Array.from({ length: 28 }).map((_, i) => (
+                  <Skeleton key={i} className="h-20 w-full" />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="col-span-1 lg:col-span-3">
+            <div className="border rounded-lg p-4 space-y-4">
+              <Skeleton className="h-6 w-44" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

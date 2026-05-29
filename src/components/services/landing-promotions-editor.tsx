@@ -71,12 +71,7 @@ export function LandingPromotionsEditor({
   });
 
   const onSubmit = async (data: PromotionsFormData) => {
-    try {
-      onChange(data);
-      console.log('Formulario enviado:', data);
-    } catch (error) {
-      console.error('Error al enviar el formulario:', error);
-    }
+    onChange(data);
   };
 
   const handlePromotionsChange = (field: string, value: string) => {
@@ -132,12 +127,12 @@ export function LandingPromotionsEditor({
   return (
     <AccordionItem
       value="promotions"
-      className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800 shadow-sm"
+      className="rounded-lg overflow-hidden border border-border bg-card shadow-luxury"
     >
-      <AccordionTrigger className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium">
+      <AccordionTrigger className="px-4 py-3 transition-colors font-medium hover:bg-muted/40">
         Sección de Promociones
       </AccordionTrigger>
-      <AccordionContent className="space-y-4 p-4 bg-gray-50 dark:bg-gray-700/30">
+      <AccordionContent className="space-y-4 p-4 bg-background">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label
@@ -150,7 +145,6 @@ export function LandingPromotionsEditor({
               id={`${baseId}-promotions-title`}
               value={promotionsContent?.title || ''}
               onChange={(e) => handlePromotionsChange('title', e.target.value)}
-              className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
             />
           </div>
           <div className="space-y-2">
@@ -166,24 +160,23 @@ export function LandingPromotionsEditor({
               onChange={(e) =>
                 handlePromotionsChange('description', e.target.value)
               }
-              className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
             />
           </div>
           {(promotionsContent?.items || []).map(
             (item: PromotionItem, index: number) => (
               <div
                 key={item.id || index}
-                className="border border-gray-200 dark:border-gray-700 p-4 rounded-md space-y-3 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition-shadow"
+                className="rounded-md border border-border p-4 space-y-3 bg-card shadow-luxury"
               >
                 <div className="flex justify-between items-center">
-                  <h4 className="font-medium text-purple-600 dark:text-purple-400">
+                  <h4 className="font-medium text-primary font-serif">
                     Promoción {index + 1}
                   </h4>
                   <Button
                     variant="destructive"
                     size="icon"
                     onClick={() => removePromotion(index)}
-                    className="h-8 w-8 rounded-full hover:bg-red-600"
+                    className="h-8 w-8 rounded-full"
                   >
                     <Trash className="h-4 w-4" />
                   </Button>
@@ -202,7 +195,6 @@ export function LandingPromotionsEditor({
                     onChange={(e) =>
                       handlePromotionItemChange(index, 'title', e.target.value)
                     }
-                    className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
                   />
                 </div>
                 <div className="space-y-2">
@@ -222,7 +214,6 @@ export function LandingPromotionsEditor({
                         e.target.value
                       )
                     }
-                    className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -245,7 +236,6 @@ export function LandingPromotionsEditor({
                           e.target.value
                         )
                       }
-                      className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
                     />
                   </div>
 
@@ -268,7 +258,6 @@ export function LandingPromotionsEditor({
                     >
                       <SelectTrigger
                         id={`${baseId}-promotion-item-audience-${index}`}
-                        className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
                       >
                         <SelectValue placeholder="Selecciona público" />
                       </SelectTrigger>
@@ -300,14 +289,14 @@ export function LandingPromotionsEditor({
                             );
                           }
                         }}
-                        className="cursor-pointer border border-input bg-background hover:bg-accent hover:text-accent-foreground dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 rounded-md"
+                        className="cursor-pointer"
                       />
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <Upload className="h-4 w-4 text-gray-400" />
+                        <Upload className="h-4 w-4 text-muted-foreground" />
                       </div>
                     </div>
                     {item.image && (
-                      <div className="relative h-16 w-16 overflow-hidden rounded-md border border-gray-300 dark:border-gray-700 shadow-sm">
+                      <div className="relative h-16 w-16 overflow-hidden rounded-md border border-border shadow-sm">
                         <img
                           src={item.image || '/placeholder.svg'}
                           alt="Vista previa"

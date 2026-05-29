@@ -7,7 +7,7 @@ export default async function Home() {
 
   if (userRole === 'admin') {
     redirect('/session/admin/dashboard');
-  } else if (userRole === 'empleado' || userRole === 'employee') {
+  } else if (userRole === 'employee') {
     redirect('/session/employee/profile');
   } else {
     redirect('/login');

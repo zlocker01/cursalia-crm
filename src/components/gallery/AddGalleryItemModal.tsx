@@ -187,14 +187,9 @@ export default function AddGalleryItemModal({
               htmlFor="title"
               className="block text-sm font-medium text-gray-700"
             >
-              Título
+              Título (opcional)
             </label>
             <Input id="title" {...register('title')} className="mt-1" />
-            {errors.title && (
-              <p className="mt-1 text-sm text-red-600">
-                {errors.title.message}
-              </p>
-            )}
           </div>
 
           <div>
@@ -255,7 +250,7 @@ export default function AddGalleryItemModal({
                       <Button
                         type="button"
                         variant="link"
-                        className="font-medium text-blue-600 hover:text-blue-500"
+                        className="font-medium text-primary hover:text-primary/80"
                         onClick={triggerFileInput}
                         disabled={isUploading}
                       >
@@ -295,7 +290,7 @@ export default function AddGalleryItemModal({
             <select
               id="category"
               {...register('category')}
-              className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 sm:text-sm"
+              className="mt-1 block w-full rounded-md border-blushLight shadow-sm focus:border-primary focus:ring-primary sm:text-sm bg-card text-text"
             >
               {categories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -315,7 +310,7 @@ export default function AddGalleryItemModal({
               id="is_before_after"
               type="checkbox"
               {...register('is_before_after')}
-              className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="h-4 w-4 text-primary focus:ring-primary border-blushLight rounded"
             />
             <label
               htmlFor="is_before_after"

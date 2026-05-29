@@ -3,5 +3,9 @@ interface TitleProps {
 }
 
 export const Title: React.FC<TitleProps> = ({ text }) => {
-  return <h1 className="text-primaryColor font-bold my-2 text-2xl">{text}</h1>;
+  return (
+    <h1 className="text-primary font-semibold my-2 text-2xl font-serif">
+      {text}
+    </h1>
+  );
 };

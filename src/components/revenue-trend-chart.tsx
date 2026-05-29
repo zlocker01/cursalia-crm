@@ -65,13 +65,13 @@ export function RevenueTrendChart() {
           <Tooltip
             formatter={(value) => [`$${value.toLocaleString()}`, ""]}
             contentStyle={{
-              backgroundColor: "var(--background)",
-              borderColor: "var(--border)",
+              backgroundColor: "hsl(var(--background))",
+              borderColor: "hsl(var(--border))",
               borderWidth: "1px",
               borderRadius: "0.375rem",
               boxShadow:
                 "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-              color: "var(--foreground)",
+              color: "hsl(var(--foreground))",
               padding: "8px 12px",
             }}
             itemStyle={{ padding: "2px 0" }}
@@ -80,7 +80,7 @@ export function RevenueTrendChart() {
           <Line
             type="monotone"
             dataKey="actual"
-            stroke="#8884d8"
+            stroke="#B89B68"
             strokeWidth={2}
             dot={{ r: 4 }}
             activeDot={{ r: 8 }}
@@ -89,7 +89,7 @@ export function RevenueTrendChart() {
           <Line
             type="monotone"
             dataKey="previo"
-            stroke="#82ca9d"
+            stroke="#C9A7A1"
             strokeWidth={2}
             strokeDasharray="5 5"
             dot={{ r: 3 }}
@@ -98,7 +98,7 @@ export function RevenueTrendChart() {
           <Line
             type="monotone"
             dataKey="objetivo"
-            stroke="#ff8042"
+            stroke="#8A3B3E"
             strokeWidth={2}
             strokeDasharray="3 3"
             dot={{ r: 0 }}
@@ -106,7 +106,7 @@ export function RevenueTrendChart() {
           />
           <ReferenceLine
             y={avgActual}
-            stroke="red"
+            stroke="#7A6C69"
             strokeDasharray="3 3"
             label="Promedio"
           />

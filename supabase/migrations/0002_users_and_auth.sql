@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS public.users (
   email TEXT,
   phone TEXT,
   avatar_url TEXT,
-  role user_role DEFAULT 'user',
+  role user_role DEFAULT 'admin',
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
@@ -39,16 +39,43 @@ CREATE POLICY "Users can read their own data"
   FOR SELECT
   USING (auth.uid() = id);
 
+-- Permitir inserción de su propio registro (útil para flows sin trigger o para operaciones controladas)
+CREATE POLICY "Users can insert their own data"
+  ON public.users
+  FOR INSERT
+  WITH CHECK (auth.uid() = id);
+
 -- Permitir a admins leer todos los usuarios
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users u
+    WHERE u.id = auth.uid() AND u.role = 'admin'
+  );
+$$;
+
+CREATE OR REPLACE FUNCTION public.is_staff()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.users u
+    WHERE u.id = auth.uid() AND u.role IN ('admin', 'employee')
+  );
+$$;
+
 CREATE POLICY "Admins can read all users"
   ON public.users
   FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM public.users
-      WHERE id = auth.uid() AND role = 'admin'
-    )
-  );
+  USING (public.is_admin());
 
 -- Permitir actualización de su propio registro
 CREATE POLICY "Users can update their own data"
@@ -68,11 +95,23 @@ BEGIN
     NEW.id,
     COALESCE(NEW.raw_user_meta_data->>'name', NEW.email),
     NEW.email,
-    'user'
-  );
+    CASE
+      WHEN (NEW.raw_user_meta_data->>'role') IN ('admin', 'employee', 'user')
+        THEN (NEW.raw_user_meta_data->>'role')::public.user_role
+      ELSE 'admin'::public.user_role
+    END
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    name = EXCLUDED.name,
+    role = EXCLUDED.role;
   RETURN NEW;
+EXCEPTION
+  WHEN others THEN
+    RAISE LOG 'handle_new_user failed id=% email=%: %', NEW.id, NEW.email, SQLERRM;
+    RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 -- Trigger para crear usuario en public.users cuando se crea en auth.users
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;

@@ -46,20 +46,20 @@ export function ClientGrowthChart({ data, isLoading }: ClientGrowthChartProps) {
           yAxisId="left"
           dataKey="nuevos"
           name="Nuevos clientes"
-          fill="#8884d8"
+          fill="#C9A7A1"
         />
         <Bar
           yAxisId="left"
           dataKey="perdidos"
           name="Clientes perdidos"
-          fill="#ff8042"
+          fill="#8A3B3E"
         />
         <Line
           yAxisId="right"
           type="monotone"
           dataKey="total"
           name="Total de clientes"
-          stroke="#82ca9d"
+          stroke="#B89B68"
           strokeWidth={2}
           dot={{ r: 4 }}
         />

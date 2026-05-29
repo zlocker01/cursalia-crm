@@ -87,12 +87,12 @@ export default function LandingPromotionEditor({
   return (
     <AccordionItem
       value="promotion"
-      className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800 shadow-sm"
+      className="rounded-lg overflow-hidden border border-border bg-card shadow-luxury"
     >
-      <AccordionTrigger className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium">
+      <AccordionTrigger className="px-4 py-3 transition-colors font-medium hover:bg-muted/40">
         Sección de Promociones
       </AccordionTrigger>
-      <AccordionContent className="space-y-4 p-4 bg-gray-50 dark:bg-gray-700/30">
+      <AccordionContent className="space-y-4 p-4 bg-background">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label
@@ -104,12 +104,10 @@ export default function LandingPromotionEditor({
             <Input
               id={`${baseId}-promotion-title`}
               {...register('title')}
-              className={`rounded-md border ${
-                errors.title ? 'border-red-500' : 'border-gray-300'
-              } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+              className={errors.title ? 'border-destructive' : undefined}
             />
             {errors.title && (
-              <p className="text-sm font-medium text-red-600 dark:text-red-400">
+              <p className="text-sm font-medium text-destructive">
                 {errors.title.message}
               </p>
             )}
@@ -125,12 +123,10 @@ export default function LandingPromotionEditor({
             <Textarea
               id={`${baseId}-promotion-description`}
               {...register('description')}
-              className={`rounded-md border ${
-                errors.description ? 'border-red-500' : 'border-gray-300'
-              } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+              className={errors.description ? 'border-destructive' : undefined}
             />
             {errors.description && (
-              <p className="text-sm font-medium text-red-600 dark:text-red-400">
+              <p className="text-sm font-medium text-destructive">
                 {errors.description.message}
               </p>
             )}
@@ -142,7 +138,8 @@ export default function LandingPromotionEditor({
               <Button
                 type="button"
                 onClick={addPromotion}
-                className="bg-purple-600 hover:bg-purple-700 text-white"
+                variant="gold"
+                className="font-medium"
               >
                 <Plus className="h-4 w-4 mr-2" />
                 Agregar Promoción
@@ -152,10 +149,10 @@ export default function LandingPromotionEditor({
             {fields.map((field, index) => (
               <div
                 key={field.id}
-                className="border border-gray-200 dark:border-gray-700 p-4 rounded-md space-y-3 bg-white dark:bg-gray-800"
+                className="rounded-md border border-border p-4 space-y-3 bg-card shadow-luxury"
               >
                 <div className="flex justify-between items-center">
-                  <h4 className="font-medium text-purple-600 dark:text-purple-400">
+                  <h4 className="font-medium text-primary font-serif">
                     Promoción {index + 1}
                   </h4>
                   <Button
@@ -163,7 +160,7 @@ export default function LandingPromotionEditor({
                     variant="destructive"
                     size="icon"
                     onClick={() => remove(index)}
-                    className="h-8 w-8 rounded-full hover:bg-red-600"
+                    className="h-8 w-8 rounded-full"
                   >
                     <Trash className="h-4 w-4" />
                   </Button>
@@ -178,14 +175,12 @@ export default function LandingPromotionEditor({
                     <Input
                       id={`${baseId}-${field.id}-title`}
                       {...register(`items.${index}.title`)}
-                      className={`rounded-md border ${
-                        errors.items?.[index]?.title
-                          ? 'border-red-500'
-                          : 'border-gray-300'
-                      } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                      className={
+                        errors.items?.[index]?.title ? 'border-destructive' : undefined
+                      }
                     />
                     {errors.items?.[index]?.title && (
-                      <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p className="text-sm font-medium text-destructive">
                         {errors.items[index]?.title?.message}
                       </p>
                     )}
@@ -199,14 +194,12 @@ export default function LandingPromotionEditor({
                     <Input
                       id={`${baseId}-${field.id}-category`}
                       {...register(`items.${index}.category`)}
-                      className={`rounded-md border ${
-                        errors.items?.[index]?.category
-                          ? 'border-red-500'
-                          : 'border-gray-300'
-                      } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                      className={
+                        errors.items?.[index]?.category ? 'border-destructive' : undefined
+                      }
                     />
                     {errors.items?.[index]?.category && (
-                      <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p className="text-sm font-medium text-destructive">
                         {errors.items[index]?.category?.message}
                       </p>
                     )}
@@ -221,14 +214,14 @@ export default function LandingPromotionEditor({
                   <Textarea
                     id={`${baseId}-${field.id}-description`}
                     {...register(`items.${index}.description`)}
-                    className={`rounded-md border ${
+                    className={
                       errors.items?.[index]?.description
-                        ? 'border-red-500'
-                        : 'border-gray-300'
-                    } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                        ? 'border-destructive'
+                        : undefined
+                    }
                   />
                   {errors.items?.[index]?.description && (
-                    <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                    <p className="text-sm font-medium text-destructive">
                       {errors.items[index]?.description?.message}
                     </p>
                   )}
@@ -244,14 +237,12 @@ export default function LandingPromotionEditor({
                       id={`${baseId}-${field.id}-price`}
                       type="number"
                       {...register(`items.${index}.price`)}
-                      className={`rounded-md border ${
-                        errors.items?.[index]?.price
-                          ? 'border-red-500'
-                          : 'border-gray-300'
-                      } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                      className={
+                        errors.items?.[index]?.price ? 'border-destructive' : undefined
+                      }
                     />
                     {errors.items?.[index]?.price && (
-                      <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p className="text-sm font-medium text-destructive">
                         {errors.items[index]?.price?.message}
                       </p>
                     )}
@@ -266,14 +257,14 @@ export default function LandingPromotionEditor({
                       id={`${baseId}-${field.id}-discount_price`}
                       type="number"
                       {...register(`items.${index}.discount_price`)}
-                      className={`rounded-md border ${
+                      className={
                         errors.items?.[index]?.discount_price
-                          ? 'border-red-500'
-                          : 'border-gray-300'
-                      } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                          ? 'border-destructive'
+                          : undefined
+                      }
                     />
                     {errors.items?.[index]?.discount_price && (
-                      <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p className="text-sm font-medium text-destructive">
                         {errors.items[index]?.discount_price?.message}
                       </p>
                     )}
@@ -290,14 +281,14 @@ export default function LandingPromotionEditor({
                       id={`${baseId}-${field.id}-valid_until`}
                       type="date"
                       {...register(`items.${index}.valid_until`)}
-                      className={`rounded-md border ${
+                      className={
                         errors.items?.[index]?.valid_until
-                          ? 'border-red-500'
-                          : 'border-gray-300'
-                      } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                          ? 'border-destructive'
+                          : undefined
+                      }
                     />
                     {errors.items?.[index]?.valid_until && (
-                      <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p className="text-sm font-medium text-destructive">
                         {errors.items[index]?.valid_until?.message}
                       </p>
                     )}
@@ -312,14 +303,14 @@ export default function LandingPromotionEditor({
                       id={`${baseId}-${field.id}-duration_minutes`}
                       type="number"
                       {...register(`items.${index}.duration_minutes`)}
-                      className={`rounded-md border ${
+                      className={
                         errors.items?.[index]?.duration_minutes
-                          ? 'border-red-500'
-                          : 'border-gray-300'
-                      } focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200`}
+                          ? 'border-destructive'
+                          : undefined
+                      }
                     />
                     {errors.items?.[index]?.duration_minutes && (
-                      <p className="text-sm font-medium text-red-600 dark:text-red-400">
+                      <p className="text-sm font-medium text-destructive">
                         {errors.items[index]?.duration_minutes?.message}
                       </p>
                     )}
@@ -351,14 +342,14 @@ export default function LandingPromotionEditor({
                                   reader.readAsDataURL(file);
                                 }
                               }}
-                              className="cursor-pointer border border-input bg-background hover:bg-accent hover:text-accent-foreground dark:bg-gray-800 dark:text-gray-200 rounded-md"
+                              className="cursor-pointer"
                             />
                             <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                              <Upload className="h-4 w-4 text-gray-400" />
+                              <Upload className="h-4 w-4 text-muted-foreground" />
                             </div>
                           </div>
                           {field.value && (
-                            <div className="relative h-16 w-16 overflow-hidden rounded-md border border-gray-300 dark:border-gray-700 shadow-sm">
+                            <div className="relative h-16 w-16 overflow-hidden rounded-md border border-border shadow-sm">
                               <img
                                 src={field.value}
                                 alt={`Promoción ${index + 1}`}
@@ -380,9 +371,7 @@ export default function LandingPromotionEditor({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className={`${
-                isSubmitting ? 'opacity-50' : ''
-              } bg-green-600 hover:bg-green-700 text-white font-medium`}
+              className={`${isSubmitting ? 'opacity-50' : ''} font-medium`}
             >
               {isSubmitting ? 'Actualizando...' : 'Actualizar Sección'}
             </Button>

@@ -74,7 +74,7 @@ export function AppointmentsByDayChart({ data: initialData }: AppointmentsByDayC
         <Bar 
           dataKey="citas" 
           name="Número de citas" 
-          fill="#8884d8" 
+          fill="#C9A7A1" 
           barSize={30}
           radius={4}
         />

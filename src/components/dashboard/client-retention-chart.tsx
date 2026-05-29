@@ -42,7 +42,7 @@ export function ClientRetentionChart({
           type="monotone"
           dataKey="tasa"
           name="Tasa de retención"
-          stroke="#8884d8"
+          stroke="#B89B68"
           strokeWidth={2}
           dot={{ r: 4 }}
           activeDot={{ r: 8 }}

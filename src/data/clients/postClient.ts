@@ -18,7 +18,7 @@ export const postClient = async (
       ...clientData,
       user_id: userId,
       registration_date: new Date().toISOString(),
-      client_source: userRole || "empleado",
+      client_source: userRole || "employee",
     },
   ]);
 

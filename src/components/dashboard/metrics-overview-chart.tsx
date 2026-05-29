@@ -116,8 +116,8 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                 >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" />
-                  <YAxis yAxisId="left" orientation="left" stroke="#8884d8" />
-                  <YAxis yAxisId="right" orientation="right" stroke="#ffc658" />
+                  <YAxis yAxisId="left" orientation="left" stroke="#C9A7A1" />
+                  <YAxis yAxisId="right" orientation="right" stroke="#B89B68" />
                   <Tooltip 
                     formatter={(value, name) => {
                       if (name === "ingresos") {
@@ -133,7 +133,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <Bar 
                     yAxisId="left"
                     dataKey="citas" 
-                    fill="#8884d8" 
+                    fill="#C9A7A1" 
                     name="Citas" 
                     barSize={20}
                     radius={4}
@@ -141,7 +141,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <Bar 
                     yAxisId="left"
                     dataKey="clientes" 
-                    fill="#82ca9d" 
+                    fill="#D8B8B2" 
                     name="Clientes" 
                     barSize={20}
                     radius={4}
@@ -149,7 +149,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <Bar 
                     yAxisId="right"
                     dataKey="ingresos" 
-                    fill="#ffc658" 
+                    fill="#B89B68" 
                     name="Ingresos ($)" 
                     barSize={20}
                     radius={4}
@@ -174,7 +174,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <Legend />
                   <Bar 
                     dataKey="citas" 
-                    fill="#8884d8" 
+                    fill="#C9A7A1" 
                     name="Citas" 
                     barSize={40}
                     radius={4}
@@ -199,7 +199,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <Legend />
                   <Bar 
                     dataKey="clientes" 
-                    fill="#82ca9d" 
+                    fill="#D8B8B2" 
                     name="Clientes" 
                     barSize={40}
                     radius={4}
@@ -224,7 +224,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <Legend />
                   <Bar 
                     dataKey="ingresos" 
-                    fill="#ffc658" 
+                    fill="#B89B68" 
                     name="Ingresos ($)" 
                     barSize={40}
                     radius={4}

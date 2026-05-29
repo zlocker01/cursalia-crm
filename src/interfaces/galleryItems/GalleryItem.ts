@@ -4,9 +4,9 @@ export interface GalleryItem {
   id: number;
   user_id?: string;
   landing_page_id?: string;
-  title: string;
-  description: string;
+  title?: string | null;
+  description?: string | null;
   image: string;
-  category: Category;
+  category: Category | string;
   is_before_after: boolean;
 }

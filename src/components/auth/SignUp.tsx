@@ -40,11 +40,6 @@ export const SignUp = () => {
     const data = {
       email: values.email as string,
       password: values.password as string,
-      options: {
-        data: {
-          role: "admin",
-        },
-      },
     };
 
     const { error } = await supabase.auth.signUp(data);

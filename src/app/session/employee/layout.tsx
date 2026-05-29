@@ -1,15 +1,12 @@
-import "../globals.css";
 import type React from "react";
 import type { Metadata } from "next";
-import { ThemeProvider } from "@/components/theme-provider";
-import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { ToastProvider } from "@/components/toast-provider";
 import { getLandingId } from "@/data/getLandingId";
 import { DashboardLayoutEmployee } from "@/components/layout/dashboard-layout-employee";
 
 export const metadata: Metadata = {
   title: "Dashboard de Empleado",
-  description: "Dashboard para empleados de la Rochelle",
+  description: "Dashboard para empleados de Carla Ruiz Odontología Integral y Estética",
 };
 
 export default async function RootLayout({
@@ -28,15 +25,10 @@ export default async function RootLayout({
     );
   }
   return (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="light"
-      enableSystem
-      disableTransitionOnChange={false}
-    >
-      <ToastProvider>
-        <DashboardLayoutEmployee landingId={landingId}>{children}</DashboardLayoutEmployee>
-      </ToastProvider>
-    </ThemeProvider>
+    <ToastProvider>
+      <DashboardLayoutEmployee landingId={landingId}>
+        {children}
+      </DashboardLayoutEmployee>
+    </ToastProvider>
   );
 }

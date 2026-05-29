@@ -1,5 +1,5 @@
-import { createClient } from "@/utils/supabase/server";
-import { getUserId } from "@/data/getUserIdServer";
+import { createClient } from '@/utils/supabase/server';
+import { getUserId } from '@/data/getUserIdServer';
 
 export async function createGalleryItem(
   item: any,
@@ -9,28 +9,28 @@ export async function createGalleryItem(
     const userId = await getUserId();
 
     if (!userId) {
-      return undefined;
+      throw new Error('Unauthorized');
     }
 
     const { data, error } = await supabase
-      .from("gallery_items")
+      .from('gallery_items')
       .insert([
         {
           ...item,
           user_id: userId,
         },
       ])
-      .select("id")
+      .select('id')
       .single();
 
     if (error) {
-      console.error("Error creating gallery item:", error);
-      return undefined;
+      console.error('Error creating gallery item:', error);
+      throw new Error(error.message);
     }
 
     return data.id;
   } catch (error) {
-    console.error("Unexpected error:", error);
-    return undefined;
+    console.error('Unexpected error:', error);
+    throw error instanceof Error ? error : new Error(String(error));
   }
 }

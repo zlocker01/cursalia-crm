@@ -2,25 +2,25 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme/theme-provider';
-import { Poppins, Lora } from 'next/font/google';
+import { Cormorant_Garamond, Montserrat } from 'next/font/google';
 import { cn } from '@/lib/utils';
 
-const poppins = Poppins({
-  weight: ['400', '500', '600'],
+const montserrat = Montserrat({
+  weight: ['300', '400', '500', '600', '700'],
   subsets: ['latin'],
-  variable: '--font-poppins',
+  variable: '--font-sans',
   display: 'swap',
 });
 
-const lora = Lora({
+const cormorantGaramond = Cormorant_Garamond({
   weight: ['400', '500', '600', '700'],
   subsets: ['latin'],
-  variable: '--font-lora',
+  variable: '--font-serif',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'La Rochelle - Odontología Integral',
+  title: 'Carla Ruiz - Odontología Integral y Estética',
   description: 'Servicios odontológicos profesionales',
   manifest: '/manifest.json',
   icons: {
@@ -40,9 +40,9 @@ export default function RootLayout({
       <body
         suppressHydrationWarning
         className={cn(
-          poppins.variable,
-          lora.variable,
-          'min-h-screen bg-background antialiased font-sans'
+          montserrat.variable,
+          cormorantGaramond.variable,
+          'min-h-screen bg-background antialiased font-sans',
         )}
       >
         <ThemeProvider

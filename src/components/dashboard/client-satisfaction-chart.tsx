@@ -40,8 +40,8 @@ export function ClientSatisfactionChart({
         <Radar
           name="Valoración"
           dataKey="valor"
-          stroke="#8884d8"
-          fill="#8884d8"
+          stroke="#C9A7A1"
+          fill="#C9A7A1"
           fillOpacity={0.6}
         />
         <TooltipWrapper />

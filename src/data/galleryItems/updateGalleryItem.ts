@@ -1,7 +1,7 @@
 import { createClient } from "@/utils/supabase/server";
 
 interface UpdateGalleryItemData {
-  title: string;
+  title?: string;
   description?: string;
   category: string;
   is_before_after: boolean;
@@ -16,11 +16,6 @@ export async function updateGalleryItem(
     if (!id || isNaN(Number(id))) {
       console.error("ID de ítem no válido:", id);
       return "ID de ítem no válido";
-    }
-
-    // Validar campos requeridos
-    if (!item.title?.trim()) {
-      return "El título es requerido";
     }
 
     if (!item.category) {

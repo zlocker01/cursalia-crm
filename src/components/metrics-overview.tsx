@@ -131,22 +131,22 @@ export function MetricsOverview() {
         <YAxis />
         <Tooltip
           contentStyle={{
-            backgroundColor: "var(--background)",
-            borderColor: "var(--border)",
+            backgroundColor: "hsl(var(--background))",
+            borderColor: "hsl(var(--border))",
             borderWidth: "1px",
             borderRadius: "0.375rem",
             boxShadow:
               "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-            color: "var(--foreground)",
+            color: "hsl(var(--foreground))",
             padding: "8px 12px",
           }}
           itemStyle={{ padding: "2px 0" }}
           labelStyle={{ fontWeight: "bold", marginBottom: "4px" }}
         />
         <Legend />
-        <Bar dataKey="citas" fill="#8884d8" name="Citas" />
-        <Bar dataKey="clientes" fill="#82ca9d" name="Clientes" />
-        <Bar dataKey="ingresos" fill="#ffc658" name="Ingresos ($)" />
+        <Bar dataKey="citas" fill="#C9A7A1" name="Citas" />
+        <Bar dataKey="clientes" fill="#D8B8B2" name="Clientes" />
+        <Bar dataKey="ingresos" fill="#B89B68" name="Ingresos ($)" />
       </BarChart>
     </ResponsiveContainer>
   );

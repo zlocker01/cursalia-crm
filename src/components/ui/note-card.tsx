@@ -23,8 +23,8 @@ export function NoteCard({
       className={cn(
         "p-4 rounded-lg transition-all duration-300 ease-in-out",
         highlight
-          ? "bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-500"
-          : "bg-gray-50 dark:bg-gray-900/50",
+          ? "bg-primary/10 border-l-4 border-primary"
+          : "bg-muted/40",
         className,
       )}
     >
@@ -32,14 +32,14 @@ export function NoteCard({
         className={cn(
           "text-lg font-semibold mb-2 flex items-center gap-2",
           highlight
-            ? "text-indigo-700 dark:text-indigo-400"
-            : "text-gray-800 dark:text-gray-200",
+            ? "text-primary"
+            : "text-foreground",
         )}
       >
         {icon}
         {title}
       </h3>
-      <div className="ml-2 text-gray-700 dark:text-gray-300">{content}</div>
+      <div className="ml-2 text-muted-foreground">{content}</div>
     </Card>
   );
 }

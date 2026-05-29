@@ -1,26 +1,29 @@
-"use client";
+'use client';
 
-import React from "react";
+import React from 'react';
 import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Plus, Trash, Upload } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { featureSchema, type FeatureFormData } from "@/schemas/featureSchemas/featureSchema";
+} from '@/components/ui/accordion';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Plus, Trash, Upload } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  featureSchema,
+  type FeatureFormData,
+} from '@/schemas/featureSchemas/featureSchema';
 
 interface FeatureItem {
   title: string;
   description: string;
   price: number;
   duration: number;
-  image: string;  
+  image: string;
 }
 
 interface LandingFeaturesEditorProps {
@@ -42,13 +45,13 @@ export function LandingFeaturesEditor({
   } = useForm<FeatureItem>({
     resolver: zodResolver(featureSchema),
     defaultValues: featuresContent?.[0] || {
-      title: "",
-      description: "",
+      title: '',
+      description: '',
       price: 0,
       duration: 0,
-      image: "",
+      image: '',
     },
-    mode: "onBlur",
+    mode: 'onBlur',
   });
 
   const onSubmit = async (data: FeatureItem) => {
@@ -61,18 +64,18 @@ export function LandingFeaturesEditor({
         newFeatures.push(data);
       }
       onChange(newFeatures);
-      console.log("Formulario enviado:", data);
+      console.log('Formulario enviado:', data);
     } catch (error) {
-      console.error("Error al enviar el formulario:", error);
+      console.error('Error al enviar el formulario:', error);
     }
   };
 
   const handleFeatureChange = (index: number, field: string, value: string) => {
     const newFeatures = [...(featuresContent || [])];
     const updatedValue =
-      field === "price" ? Number.parseFloat(value) || 0 : value;
+      field === 'price' ? Number.parseFloat(value) || 0 : value;
     const finalValue =
-      field === "duration" ? Number.parseInt(value) || 0 : updatedValue;
+      field === 'duration' ? Number.parseInt(value) || 0 : updatedValue;
 
     newFeatures[index] = {
       ...newFeatures[index],
@@ -85,11 +88,11 @@ export function LandingFeaturesEditor({
     const newFeatures = [
       ...(featuresContent || []),
       {
-        title: "Nuevo Servicio",
-        description: "Descripción del nuevo servicio",
+        title: 'Nuevo Servicio',
+        description: 'Descripción del nuevo servicio',
         price: 0.0,
         duration: 60,
-        image: "", // Añadido campo de imagen
+        image: '', // Añadido campo de imagen
       },
     ];
     onChange(newFeatures);
@@ -104,21 +107,21 @@ export function LandingFeaturesEditor({
   return (
     <AccordionItem
       value="features"
-      className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-gray-800 shadow-sm"
+      className="border border-border rounded-lg overflow-hidden bg-card shadow-luxury"
     >
-      <AccordionTrigger className="px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors font-medium">
+      <AccordionTrigger className="px-4 py-3 hover:bg-muted transition-colors font-medium">
         Sección de Servicios
       </AccordionTrigger>
-      <AccordionContent className="space-y-4 p-4 bg-gray-50 dark:bg-gray-700/30">
+      <AccordionContent className="space-y-4 p-4 bg-background">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {(featuresContent || []).map(
             (feature: FeatureItem, index: number) => (
               <div
                 key={index}
-                className="border border-gray-200 dark:border-gray-700 p-4 rounded-md space-y-3 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition-shadow"
+                className="border border-border p-4 rounded-md space-y-3 bg-card shadow-luxury"
               >
                 <div className="flex justify-between items-center">
-                  <h4 className="font-medium text-purple-600 dark:text-purple-400">
+                  <h4 className="font-medium text-primary font-serif">
                     Servicio {index + 1}
                   </h4>
                   <Button
@@ -139,11 +142,11 @@ export function LandingFeaturesEditor({
                   </Label>
                   <Input
                     id={`feature-title-${index}`}
-                    value={feature.title || ""}
+                    value={feature.title || ''}
                     onChange={(e) =>
-                      handleFeatureChange(index, "title", e.target.value)
+                      handleFeatureChange(index, 'title', e.target.value)
                     }
-                    className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
+                    className="rounded-md"
                   />
                 </div>
                 <div className="space-y-2">
@@ -155,11 +158,11 @@ export function LandingFeaturesEditor({
                   </Label>
                   <Textarea
                     id={`feature-description-${index}`}
-                    value={feature.description || ""}
+                    value={feature.description || ''}
                     onChange={(e) =>
-                      handleFeatureChange(index, "description", e.target.value)
+                      handleFeatureChange(index, 'description', e.target.value)
                     }
-                    className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
+                    className="rounded-md"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -176,9 +179,9 @@ export function LandingFeaturesEditor({
                       step="0.01"
                       value={feature.price || 0}
                       onChange={(e) =>
-                        handleFeatureChange(index, "price", e.target.value)
+                        handleFeatureChange(index, 'price', e.target.value)
                       }
-                      className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
+                      className="rounded-md"
                     />
                   </div>
                   <div className="space-y-2">
@@ -194,9 +197,9 @@ export function LandingFeaturesEditor({
                       step="1"
                       value={feature.duration || 0}
                       onChange={(e) =>
-                        handleFeatureChange(index, "duration", e.target.value)
+                        handleFeatureChange(index, 'duration', e.target.value)
                       }
-                      className="rounded-md border-gray-300 focus:border-purple-500 focus:ring focus:ring-purple-200 focus:ring-opacity-50 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700"
+                      className="rounded-md"
                     />
                   </div>
                 </div>
@@ -216,20 +219,20 @@ export function LandingFeaturesEditor({
                         onChange={(e) => {
                           if (e.target.files && e.target.files[0]) {
                             handleFileUpload(e.target.files[0], (value) =>
-                              handleFeatureChange(index, "image", value),
+                              handleFeatureChange(index, 'image', value),
                             );
                           }
                         }}
-                        className="cursor-pointer border border-input bg-background hover:bg-accent hover:text-accent-foreground dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700 rounded-md"
+                        className="cursor-pointer"
                       />
                       <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <Upload className="h-4 w-4 text-gray-400" />
+                        <Upload className="h-4 w-4 text-muted-foreground" />
                       </div>
                     </div>
                     {feature.image && (
-                      <div className="relative h-16 w-16 overflow-hidden rounded-md border border-gray-300 dark:border-gray-700 shadow-sm">
+                      <div className="relative h-16 w-16 overflow-hidden rounded-md border border-border shadow-sm">
                         <img
-                          src={feature.image || "/placeholder.svg"}
+                          src={feature.image || '/placeholder.svg'}
                           alt="Vista previa"
                           className="h-full w-full object-cover"
                         />
@@ -244,7 +247,8 @@ export function LandingFeaturesEditor({
             <Button
               type="button"
               onClick={addFeature}
-              className="bg-purple-600 hover:bg-purple-700 text-white font-medium"
+              variant="gold"
+              className="font-medium"
             >
               <Plus className="h-4 w-4 mr-2" />
               Agregar Servicio
@@ -252,9 +256,9 @@ export function LandingFeaturesEditor({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className={`${isSubmitting ? "opacity-50" : ""} bg-green-600 hover:bg-green-700 text-white font-medium`}
+              className={`${isSubmitting ? 'opacity-50' : ''} font-medium`}
             >
-              {isSubmitting ? "Actualizando..." : "Actualizar Servicios"}
+              {isSubmitting ? 'Actualizando...' : 'Actualizar Servicios'}
             </Button>
           </div>
         </form>

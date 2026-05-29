@@ -21,7 +21,7 @@ export function LandingHeroEditor({
   heroContent,
   onChange,
 }: LandingHeroEditorProps) {
-  const heroSectionId = heroContent?.id || 1;
+  const heroSectionId = heroContent?.id;
   return (
     <AccordionItem
       value="hero"

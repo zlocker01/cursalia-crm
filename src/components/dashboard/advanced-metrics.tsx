@@ -84,26 +84,26 @@ export function AdvancedMetrics({
                       <Radar
                         name="Este mes"
                         dataKey="A"
-                        stroke="#8884d8"
-                        fill="#8884d8"
+                        stroke="#C9A7A1"
+                        fill="#C9A7A1"
                         fillOpacity={0.6}
                       />
                       <Radar
                         name="Mes anterior"
                         dataKey="B"
-                        stroke="#82ca9d"
-                        fill="#82ca9d"
+                        stroke="#B89B68"
+                        fill="#B89B68"
                         fillOpacity={0.6}
                       />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "var(--background)",
-                          borderColor: "var(--border)",
+                          backgroundColor: "hsl(var(--background))",
+                          borderColor: "hsl(var(--border))",
                           borderWidth: "1px",
                           borderRadius: "0.375rem",
                           boxShadow:
                             "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-                          color: "var(--foreground)",
+                          color: "hsl(var(--foreground))",
                           padding: "8px 12px",
                         }}
                         itemStyle={{ padding: "2px 0" }}

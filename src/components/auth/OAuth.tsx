@@ -18,7 +18,7 @@ export const OAuth = () => {
       provider: "google",
       options: {
         data: {
-          role: "empleado",
+          role: "employee",
         },
         redirectTo: process.env.NEXT_PUBLIC_REDIRECT_URL!,
       } as any,

@@ -24,15 +24,28 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const body = await req.json();
-  const success = await createGalleryItem(body);
-  if (!success) {
+  try {
+    const body = await req.json();
+
+    if (!body?.image || !body?.landing_page_id) {
+      return NextResponse.json(
+        { error: "Faltan campos requeridos: image, landing_page_id." },
+        { status: 400 },
+      );
+    }
+
+    const id = await createGalleryItem(body);
+
+    return NextResponse.json({
+      message: "Item de galería creado correctamente.",
+      id,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const status = message === "Unauthorized" ? 401 : 500;
     return NextResponse.json(
-      { error: "No se pudo crear el item de la galería." },
-      { status: 500 },
+      { error: message },
+      { status },
     );
   }
-  return NextResponse.json({
-    message: "Item de galería creado correctamente.",
-  });
 }

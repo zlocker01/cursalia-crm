@@ -11,6 +11,29 @@ interface CalendarData {
   promotions: Promotion[];
 }
 
+const fetchJson = async <T,>(url: string): Promise<T> => {
+  const res = await fetch(url);
+  const raw = await res.text().catch(() => "");
+
+  let json: any = null;
+  try {
+    json = raw ? JSON.parse(raw) : null;
+  } catch {
+    json = null;
+  }
+
+  if (!res.ok) {
+    const message =
+      json?.message ||
+      json?.details ||
+      json?.error ||
+      (raw || `Request failed: ${res.status}`);
+    throw new Error(message);
+  }
+
+  return json as T;
+};
+
 const fetchCalendarData = async ([_, landingPageId]: [
   string,
   string,
@@ -22,14 +45,10 @@ const fetchCalendarData = async ([_, landingPageId]: [
       servicesResponse,
       promotionsResponse,
     ] = await Promise.all([
-      fetch(`/api/appointments`).then((res) => res.json()),
-      fetch(`/api/clients`).then((res) => res.json()),
-      fetch(`/api/services?landingPageId=${landingPageId}`).then((res) =>
-        res.json(),
-      ),
-      fetch(`/api/promotions?landingPageId=${landingPageId}`).then((res) =>
-        res.json(),
-      ),
+      fetchJson<any>(`/api/appointments?private=1`),
+      fetchJson<any>(`/api/clients`),
+      fetchJson<any>(`/api/services?landingPageId=${landingPageId}`),
+      fetchJson<any>(`/api/promotions?landingPageId=${landingPageId}`),
     ]);
 
     const appointments = Array.isArray(appointmentsResponse?.data)

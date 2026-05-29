@@ -155,36 +155,19 @@ function computeRevenueSeriesWeekly(
     }));
 }
 
-// Paleta cualitativa amplia y de alto contraste (inspirada en Paul Tol / Tableau)
 const QUAL_PALETTE = [
-  '#332288',
-  '#88CCEE',
-  '#44AA99',
-  '#117733',
-  '#999933',
-  '#DDCC77',
-  '#CC6677',
-  '#882255',
-  '#AA4499',
-  '#6699CC',
-  '#AA4466',
-  '#4477AA',
-  '#66CCEE',
-  '#228833',
-  '#CCBB44',
-  '#EE6677',
-  '#AA3377',
-  '#BBBBBB',
-  '#1f77b4',
-  '#ff7f0e',
-  '#2ca02c',
-  '#d62728',
-  '#9467bd',
-  '#8c564b',
-  '#e377c2',
-  '#7f7f7f',
-  '#bcbd22',
-  '#17becf',
+  '#B89B68',
+  '#C9A7A1',
+  '#D8B8B2',
+  '#E7D7D3',
+  '#D6C2A1',
+  '#8A3B3E',
+  '#7A6C69',
+  '#4E403D',
+  '#A1998A',
+  '#C6A961',
+  '#B78E3D',
+  '#DCC8C2',
 ];
 
 function hashStringToInt(str: string): number {
@@ -266,9 +249,9 @@ function computeClientsOverview(
   });
 
   return [
-    { name: 'Nuevos', value: nuevos, color: '#8884d8' },
-    { name: 'Recurrentes', value: recurrentes, color: '#82ca9d' },
-    { name: 'Inactivos', value: inactivos, color: '#ffc658' },
+    { name: 'Nuevos', value: nuevos, color: '#B89B68' },
+    { name: 'Recurrentes', value: recurrentes, color: '#C9A7A1' },
+    { name: 'Inactivos', value: inactivos, color: '#8A3B3E' },
   ];
 }
 
@@ -442,14 +425,14 @@ function computeAppointmentsByServiceData(
     }
   });
   const colorPool = [
-    '#8884d8',
-    '#82ca9d',
-    '#ffc658',
-    '#ff8042',
-    '#0088fe',
-    '#00C49F',
-    '#FFBB28',
-    '#FF8042',
+    '#B89B68',
+    '#C9A7A1',
+    '#D8B8B2',
+    '#E7D7D3',
+    '#D6C2A1',
+    '#8A3B3E',
+    '#7A6C69',
+    '#4E403D',
   ];
   return Array.from(byService.entries()).map(([id, value], idx) => {
     const svc = services.find((s) => Number(s.id) === id);
@@ -466,9 +449,9 @@ function computeAppointmentStatusData(
 ): AppointmentStatusData[] {
   const keys = ['Confirmada', 'Cancelada', 'Proceso'] as const;
   const colors: Record<(typeof keys)[number], string> = {
-    Confirmada: '#4CAF50',
-    Cancelada: '#F44336',
-    Proceso: '#FF9800',
+    Confirmada: '#B89B68',
+    Cancelada: '#8A3B3E',
+    Proceso: '#C9A7A1',
   };
   const counts: Record<(typeof keys)[number], number> = {
     Confirmada: 0,

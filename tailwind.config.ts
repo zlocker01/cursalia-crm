@@ -18,30 +18,33 @@ const config = {
     },
     extend: {
       spacing: {
-        '8': '2rem', // Añadimos explícitamente el spacing-8
+        '8': '2rem',
       },
       backgroundImage: {
-        'gold-gradient':
+        'blush-gradient':
           'linear-gradient(135deg, hsl(var(--primary) / 0.08) 0%, hsl(var(--secondary) / 0.12) 100%)',
-        'dark-gold-gradient':
+        'dark-blush-gradient':
           'linear-gradient(135deg, hsl(var(--primary) / 0.4) 0%, hsl(var(--secondary) / 0.15) 100%)',
       },
       colors: {
-        primaryColor: 'hsl(var(--primary))',
-        secondaryColor: 'hsl(var(--secondary))',
-        primaryText: 'hsl(var(--foreground))',
-        secondaryText: 'hsl(var(--muted-foreground))',
-        accentColor: 'hsl(var(--accent))',
-
-        // Mapeo de compatibilidad
-        gold: 'hsl(var(--primary))',
-        goldAccent: 'hsl(var(--secondary))',
-        silver: 'hsl(var(--muted))',
-        bronze: 'hsl(var(--muted-foreground))',
-        goldHover: 'hsl(var(--primary) / 0.9)',
-        silverHover: 'hsl(var(--muted) / 0.9)',
-        bronzeHover: 'hsl(var(--muted-foreground) / 0.9)',
-
+        // Modo claro
+        blush: '#C9A7A1',
+        blushLight: '#E7D7D3',
+        nude: '#D8B8B2',
+        gold: '#B89B68',
+        cream: '#F6F2F1',
+        text: '#4E403D',
+        mutedText: '#7A6C69',
+        
+        // Modo oscuro
+        darkBackground: '#1A1717',
+        darkCard: '#2D2222',
+        darkNude: '#8A3B3E',
+        darkGold: '#B78E3D',
+        darkText: '#F0E6D2',
+        darkMuted: '#3B2F2F',
+        darkBeige: '#A1998A',
+        
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',
         ring: 'hsl(var(--ring))',

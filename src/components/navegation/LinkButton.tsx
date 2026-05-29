@@ -20,7 +20,7 @@ export const LinkButton: React.FC<LinkButtonProps> = ({
     <Link
       href={href}
       className={cn(
-        "w-full flex items-center justify-center gap-2 bg-primaryColor hover:bg-primaryColor/90 text-white py-2 px-4 rounded-md shadow-sm transition-all duration-200",
+        "w-full flex items-center justify-center gap-2 bg-primary text-primary-foreground py-2 px-4 rounded-md shadow-luxury hover:bg-primary/90 transition-colors",
         className,
       )}
     >

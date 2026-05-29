@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
+import { useState, useEffect } from 'react';
 import {
   BarChart,
   Bar,
@@ -20,85 +20,85 @@ import {
   PolarGrid,
   PolarAngleAxis,
   PolarRadiusAxis,
-} from "recharts";
+} from 'recharts';
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ClientsOverview } from "@/components/dashboard/clients-overview";
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ClientsOverview } from '@/components/dashboard/clients-overview';
 
 // Datos de ejemplo para los gráficos
 const clientGrowthData = [
-  { month: "Ene", nuevos: 15, perdidos: 5, total: 120 },
-  { month: "Feb", nuevos: 12, perdidos: 3, total: 129 },
-  { month: "Mar", nuevos: 18, perdidos: 4, total: 143 },
-  { month: "Abr", nuevos: 14, perdidos: 6, total: 151 },
-  { month: "May", nuevos: 10, perdidos: 4, total: 157 },
-  { month: "Jun", nuevos: 16, perdidos: 5, total: 168 },
-  { month: "Jul", nuevos: 20, perdidos: 7, total: 181 },
-  { month: "Ago", nuevos: 22, perdidos: 6, total: 197 },
-  { month: "Sep", nuevos: 18, perdidos: 8, total: 207 },
-  { month: "Oct", nuevos: 15, perdidos: 5, total: 217 },
-  { month: "Nov", nuevos: 17, perdidos: 4, total: 230 },
-  { month: "Dic", nuevos: 21, perdidos: 6, total: 245 },
+  { month: 'Ene', nuevos: 15, perdidos: 5, total: 120 },
+  { month: 'Feb', nuevos: 12, perdidos: 3, total: 129 },
+  { month: 'Mar', nuevos: 18, perdidos: 4, total: 143 },
+  { month: 'Abr', nuevos: 14, perdidos: 6, total: 151 },
+  { month: 'May', nuevos: 10, perdidos: 4, total: 157 },
+  { month: 'Jun', nuevos: 16, perdidos: 5, total: 168 },
+  { month: 'Jul', nuevos: 20, perdidos: 7, total: 181 },
+  { month: 'Ago', nuevos: 22, perdidos: 6, total: 197 },
+  { month: 'Sep', nuevos: 18, perdidos: 8, total: 207 },
+  { month: 'Oct', nuevos: 15, perdidos: 5, total: 217 },
+  { month: 'Nov', nuevos: 17, perdidos: 4, total: 230 },
+  { month: 'Dic', nuevos: 21, perdidos: 6, total: 245 },
 ];
 
 const clientSegmentationData = [
-  { name: "Nuevos (0-3 meses)", value: 65, color: "#8884d8" },
-  { name: "Ocasionales (1-3 visitas/año)", value: 85, color: "#82ca9d" },
-  { name: "Regulares (4-8 visitas/año)", value: 45, color: "#ffc658" },
-  { name: "Frecuentes (9+ visitas/año)", value: 30, color: "#ff8042" },
-  { name: "VIP (Top 10% en gasto)", value: 20, color: "#0088fe" },
+  { name: 'Nuevos (0-3 meses)', value: 65, color: '#B89B68' },
+  { name: 'Ocasionales (1-3 visitas/año)', value: 85, color: '#C9A7A1' },
+  { name: 'Regulares (4-8 visitas/año)', value: 45, color: '#D8B8B2' },
+  { name: 'Frecuentes (9+ visitas/año)', value: 30, color: '#D6C2A1' },
+  { name: 'VIP (Top 10% en gasto)', value: 20, color: '#8A3B3E' },
 ];
 
 const clientRetentionData = [
-  { month: "Ene", tasa: 92 },
-  { month: "Feb", tasa: 94 },
-  { month: "Mar", tasa: 91 },
-  { month: "Abr", tasa: 88 },
-  { month: "May", tasa: 90 },
-  { month: "Jun", tasa: 93 },
-  { month: "Jul", tasa: 95 },
-  { month: "Ago", tasa: 94 },
-  { month: "Sep", tasa: 92 },
-  { month: "Oct", tasa: 91 },
-  { month: "Nov", tasa: 93 },
-  { month: "Dic", tasa: 96 },
+  { month: 'Ene', tasa: 92 },
+  { month: 'Feb', tasa: 94 },
+  { month: 'Mar', tasa: 91 },
+  { month: 'Abr', tasa: 88 },
+  { month: 'May', tasa: 90 },
+  { month: 'Jun', tasa: 93 },
+  { month: 'Jul', tasa: 95 },
+  { month: 'Ago', tasa: 94 },
+  { month: 'Sep', tasa: 92 },
+  { month: 'Oct', tasa: 91 },
+  { month: 'Nov', tasa: 93 },
+  { month: 'Dic', tasa: 96 },
 ];
 
 const clientSatisfactionData = [
-  { aspect: "Atención", valor: 4.8, fullMark: 5 },
-  { aspect: "Calidad", valor: 4.6, fullMark: 5 },
-  { aspect: "Precio", valor: 4.2, fullMark: 5 },
-  { aspect: "Instalaciones", valor: 4.5, fullMark: 5 },
-  { aspect: "Puntualidad", valor: 4.3, fullMark: 5 },
-  { aspect: "Resultados", valor: 4.7, fullMark: 5 },
+  { aspect: 'Atención', valor: 4.8, fullMark: 5 },
+  { aspect: 'Calidad', valor: 4.6, fullMark: 5 },
+  { aspect: 'Precio', valor: 4.2, fullMark: 5 },
+  { aspect: 'Instalaciones', valor: 4.5, fullMark: 5 },
+  { aspect: 'Puntualidad', valor: 4.3, fullMark: 5 },
+  { aspect: 'Resultados', valor: 4.7, fullMark: 5 },
 ];
 
 const clientSourceData = [
-  { name: "Recomendación", value: 45, color: "#8884d8" },
-  { name: "Redes sociales", value: 25, color: "#82ca9d" },
-  { name: "Búsqueda web", value: 15, color: "#ffc658" },
-  { name: "Publicidad local", value: 10, color: "#ff8042" },
-  { name: "Otros", value: 5, color: "#0088fe" },
+  { name: 'Recomendación', value: 45, color: '#B89B68' },
+  { name: 'Redes sociales', value: 25, color: '#C9A7A1' },
+  { name: 'Búsqueda web', value: 15, color: '#D8B8B2' },
+  { name: 'Publicidad local', value: 10, color: '#D6C2A1' },
+  { name: 'Otros', value: 5, color: '#8A3B3E' },
 ];
 
 export function ClientsDetailedAnalysis() {
   const [isMounted, setIsMounted] = useState(false);
-  const [timeRange, setTimeRange] = useState("year");
+  const [timeRange, setTimeRange] = useState('year');
 
   useEffect(() => {
     setIsMounted(true);
@@ -223,9 +223,9 @@ export function ClientsDetailedAnalysis() {
                     <YAxis yAxisId="right" orientation="right" />
                     <Tooltip
                       contentStyle={{
-                        backgroundColor: "var(--background)",
-                        borderColor: "var(--border)",
-                        color: "var(--foreground)",
+                        backgroundColor: 'hsl(var(--background))',
+                        borderColor: 'hsl(var(--border))',
+                        color: 'hsl(var(--foreground))',
                       }}
                     />
                     <Legend />
@@ -233,7 +233,7 @@ export function ClientsDetailedAnalysis() {
                       yAxisId="left"
                       dataKey="nuevos"
                       name="Nuevos clientes"
-                      fill="#8884d8"
+                      fill="#C9A7A1"
                     />
                     <Bar
                       yAxisId="left"
@@ -246,7 +246,7 @@ export function ClientsDetailedAnalysis() {
                       type="monotone"
                       dataKey="total"
                       name="Total de clientes"
-                      stroke="#82ca9d"
+                      stroke="#B89B68"
                       strokeWidth={2}
                       dot={{ r: 4 }}
                     />
@@ -276,7 +276,7 @@ export function ClientsDetailedAnalysis() {
                         cy="50%"
                         labelLine={false}
                         outerRadius={100}
-                        fill="#8884d8"
+                        fill="#B89B68"
                         dataKey="value"
                         label={({ name, percent }) =>
                           `${name} ${(percent * 100).toFixed(0)}%`
@@ -288,9 +288,9 @@ export function ClientsDetailedAnalysis() {
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "var(--background)",
-                          borderColor: "var(--border)",
-                          color: "var(--foreground)",
+                          backgroundColor: 'hsl(var(--background))',
+                          borderColor: 'hsl(var(--border))',
+                          color: 'hsl(var(--foreground))',
                         }}
                       />
                     </PieChart>
@@ -315,7 +315,7 @@ export function ClientsDetailedAnalysis() {
                         cy="50%"
                         innerRadius={60}
                         outerRadius={90}
-                        fill="#8884d8"
+                        fill="#B89B68"
                         paddingAngle={5}
                         dataKey="value"
                         label={({ name, percent }) =>
@@ -328,9 +328,9 @@ export function ClientsDetailedAnalysis() {
                       </Pie>
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "var(--background)",
-                          borderColor: "var(--border)",
-                          color: "var(--foreground)",
+                          backgroundColor: 'hsl(var(--background))',
+                          borderColor: 'hsl(var(--border))',
+                          color: 'hsl(var(--foreground))',
                         }}
                       />
                     </PieChart>
@@ -360,11 +360,11 @@ export function ClientsDetailedAnalysis() {
                     <XAxis dataKey="month" />
                     <YAxis domain={[80, 100]} />
                     <Tooltip
-                      formatter={(value) => [`${value}%`, "Tasa de retención"]}
+                      formatter={(value) => [`${value}%`, 'Tasa de retención']}
                       contentStyle={{
-                        backgroundColor: "var(--background)",
-                        borderColor: "var(--border)",
-                        color: "var(--foreground)",
+                        backgroundColor: 'hsl(var(--background))',
+                        borderColor: 'hsl(var(--border))',
+                        color: 'hsl(var(--foreground))',
                       }}
                     />
                     <Legend />
@@ -372,7 +372,7 @@ export function ClientsDetailedAnalysis() {
                       type="monotone"
                       dataKey="tasa"
                       name="Tasa de retención"
-                      stroke="#8884d8"
+                      stroke="#B89B68"
                       strokeWidth={2}
                       dot={{ r: 4 }}
                       activeDot={{ r: 8 }}
@@ -408,15 +408,15 @@ export function ClientsDetailedAnalysis() {
                       <Radar
                         name="Valoración"
                         dataKey="valor"
-                        stroke="#8884d8"
-                        fill="#8884d8"
+                        stroke="#C9A7A1"
+                        fill="#C9A7A1"
                         fillOpacity={0.6}
                       />
                       <Tooltip
                         contentStyle={{
-                          backgroundColor: "var(--background)",
-                          borderColor: "var(--border)",
-                          color: "var(--foreground)",
+                          backgroundColor: 'hsl(var(--background))',
+                          borderColor: 'hsl(var(--border))',
+                          color: 'hsl(var(--foreground))',
                         }}
                       />
                     </RadarChart>

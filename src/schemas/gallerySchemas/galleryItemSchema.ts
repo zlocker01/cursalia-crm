@@ -1,7 +1,7 @@
 import * as z from "zod";
 
 export const galleryItemFormSchema = z.object({
-  title: z.string().min(1, "El título es requerido"),
+  title: z.string().optional().default(""),
   description: z.string().optional(),
   category: z.enum(["Ortodoncia", "Endodoncia", "Periodoncia", "Odontopediatría", "Implantes", "Estética Dental", "Blanqueamiento", "Cirugía", "Prótesis", "General"]),
   is_before_after: z.boolean().default(false),

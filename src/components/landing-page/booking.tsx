@@ -45,42 +45,78 @@ import {
 } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import type { Schedule } from '@/interfaces/schedule/Schedule';
+import { createClient } from '@/utils/supabase/client';
 
-const formSchema = z.object({
-  service: z
-    .string({
-      required_error: 'Por favor selecciona un servicio',
-    })
-    .or(z.literal('')),
-  promotion: z
-    .string({
-      required_error: 'Por favor selecciona una promoción',
-    })
-    .or(z.literal('')),
-  // stylist: z.string({
-  //   required_error: "Por favor selecciona un estilista",
-  // }),
-  date: z.date({
-    required_error: 'Por favor selecciona una fecha',
-  }),
-  time: z.string({
-    required_error: 'Por favor selecciona una hora',
-  }),
-  name: z.string().min(2, {
-    message: 'El nombre debe tener al menos 2 caracteres',
-  }),
-  email: z.string().email({
-    message: 'Por favor ingresa un correo electrónico válido',
-  }),
-  phone: z.string().min(10, {
-    message: 'Por favor ingresa un número de teléfono válido',
-  }),
-  notes: z.string().optional(),
-});
+const formSchema = z
+  .object({
+    service: z
+      .string({
+        required_error: 'Por favor selecciona un servicio',
+      })
+      .or(z.literal('')),
+    promotion: z
+      .string({
+        required_error: 'Por favor selecciona una promoción',
+      })
+      .or(z.literal('')),
+    // stylist: z.string({
+    //   required_error: "Por favor selecciona un estilista",
+    // }),
+    date: z.date({
+      required_error: 'Por favor selecciona una fecha',
+    }),
+    time: z
+      .string({
+        required_error: 'Por favor selecciona una hora',
+      })
+      .min(1, { message: 'Por favor selecciona una hora' }),
+    name: z.string().min(2, {
+      message: 'El nombre debe tener al menos 2 caracteres',
+    }),
+    email: z.string().email({
+      message: 'Por favor ingresa un correo electrónico válido',
+    }),
+    phone: z
+      .string()
+      .trim()
+      .min(8, {
+        message: 'Por favor ingresa un número de teléfono válido',
+      })
+      .max(25, {
+        message: 'El número de teléfono es demasiado largo',
+      })
+      .regex(/^[0-9+\-\s()]+$/, {
+        message:
+          'Solo se permiten números y caracteres de marcación internacional (+, -, espacios, paréntesis)',
+      })
+      .refine(
+        (value) => {
+          const plusCount = (value.match(/\+/g) || []).length;
+          if (plusCount > 1) return false;
+          if (plusCount === 1 && !value.startsWith('+')) return false;
+          const digitsOnly = value.replace(/\D/g, '');
+          return digitsOnly.length >= 8 && digitsOnly.length <= 15;
+        },
+        {
+          message:
+            'El teléfono debe tener entre 8 y 15 dígitos (puedes incluir lada internacional con +)',
+        },
+      ),
+    notes: z.string().optional(),
+  })
+  .superRefine((values, ctx) => {
+    if (!values.service && !values.promotion) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['service'],
+        message: 'Selecciona un servicio o una promoción',
+      });
+    }
+  });
 
 export default function Booking({ landingId = '' }: { landingId?: string }) {
   const [step, setStep] = useState(1);
@@ -88,21 +124,35 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
   const [services, setServices] = useState<any[]>([]);
   const [promotions, setPromotions] = useState<any[]>([]);
   const [schedules, setSchedules] = useState<Schedule[]>([]);
+  const [ownerUserId, setOwnerUserId] = useState<string | null>(null);
   const [availableTimeSlots, setAvailableTimeSlots] = useState<string[]>([]);
   const [isLoadingTimeSlots, setIsLoadingTimeSlots] = useState(false);
   const [isLoadingServices, setIsLoadingServices] = useState(true);
   const [isLoadingPromotions, setIsLoadingPromotions] = useState(true);
+  const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
   const { toast } = useToast();
+  const bookingSectionRef = React.useRef<HTMLElement | null>(null);
+  const [availabilityTick, setAvailabilityTick] = useState(0);
   const [selectedMonth, setSelectedMonth] = useState<Date | null>(null);
   const [selectedWeekStart, setSelectedWeekStart] = useState<Date | null>(null);
   // const [stylists, setStylists] = useState<any[]>([]); // No implementado
+  const formatMXN = (value: unknown) => {
+    const n = typeof value === 'number' ? value : Number(value);
+    if (!Number.isFinite(n)) return '$0.00 MXN';
+    return new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(n);
+  };
 
   // Cargar servicios, promociones y citas al montar
   React.useEffect(() => {
     console.log('LandingId recibido en component:', landingId);
     if (!landingId) {
       console.warn(
-        'landingId no proporcionado o inválido. Algunos datos no estarán disponibles.'
+        'landingId no proporcionado o inválido. Algunos datos no estarán disponibles.',
       );
       setIsLoadingServices(false);
       setIsLoadingPromotions(false);
@@ -116,12 +166,12 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
         try {
           console.log('Solicitando servicios con landingId:', landingId);
           const resServices = await fetch(
-            `/api/services?landingPageId=${landingId}`
+            `/api/services?landingPageId=${landingId}`,
           );
           console.log(
             'Respuesta de API servicios:',
             resServices.status,
-            resServices.statusText
+            resServices.statusText,
           );
 
           if (!resServices.ok) {
@@ -137,13 +187,13 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
             if (dataServices && Array.isArray(dataServices.services)) {
               console.log(
                 'Número de servicios encontrados:',
-                dataServices.services.length
+                dataServices.services.length,
               );
               setServices(dataServices.services);
             } else {
               console.warn(
                 'La estructura de datos de servicios no es la esperada:',
-                dataServices
+                dataServices,
               );
             }
           }
@@ -157,12 +207,12 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
         try {
           console.log('Solicitando promociones con landingId:', landingId);
           const resPromotions = await fetch(
-            `/api/promotions?landingPageId=${landingId}`
+            `/api/promotions?landingPageId=${landingId}`,
           );
           console.log(
             'Respuesta de API promociones:',
             resPromotions.status,
-            resPromotions.statusText
+            resPromotions.statusText,
           );
 
           if (!resPromotions.ok) {
@@ -176,18 +226,18 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
             const dataPromotions = await resPromotions.json();
             console.log(
               'Promociones recibidas (datos brutos):',
-              dataPromotions
+              dataPromotions,
             );
             if (dataPromotions && Array.isArray(dataPromotions.promotions)) {
               console.log(
                 'Número de promociones encontradas:',
-                dataPromotions.promotions.length
+                dataPromotions.promotions.length,
               );
               setPromotions(dataPromotions.promotions);
             } else {
               console.warn(
                 'La estructura de datos de promociones no es la esperada:',
-                dataPromotions
+                dataPromotions,
               );
               console.log('Usando datos de prueba para promociones');
             }
@@ -199,11 +249,20 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
 
         // Cargar horarios
         try {
-          const resSchedules = await fetch('/api/schedule');
+          const scheduleUrl = landingId
+            ? `/api/schedule?landingPageId=${landingId}`
+            : '/api/schedule';
+          const resSchedules = await fetch(scheduleUrl);
           if (resSchedules.ok) {
             const dataSchedules = await resSchedules.json();
             if (dataSchedules && Array.isArray(dataSchedules.schedules)) {
               setSchedules(dataSchedules.schedules);
+            }
+            if (
+              dataSchedules?.userId &&
+              typeof dataSchedules.userId === 'string'
+            ) {
+              setOwnerUserId(dataSchedules.userId);
             }
           } else {
             console.error('Error fetching schedules:', resSchedules.statusText);
@@ -222,7 +281,7 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
       }
     };
     fetchData();
-  }, []);
+  }, [landingId, toast]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -239,6 +298,35 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
   const watchService = form.watch('service');
   const watchPromotion = form.watch('promotion');
   const watchDate = form.watch('date');
+
+  React.useEffect(() => {
+    if (!ownerUserId) return;
+    const supabase = createClient();
+
+    const selectedDateStr = watchDate ? format(watchDate, 'yyyy-MM-dd') : null;
+
+    const channel = supabase
+      .channel(`landing-booking-availability-${ownerUserId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'appointments',
+          filter: `user_id=eq.${ownerUserId}`,
+        },
+        (payload) => {
+          const row = (payload as any)?.new ?? {};
+          if (!selectedDateStr || row?.date !== selectedDateStr) return;
+          setAvailabilityTick((t) => t + 1);
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [ownerUserId, watchDate]);
 
   const generateAvailableTimeSlots = (bookedTimes: string[]) => {
     const openingHour = 9;
@@ -263,7 +351,20 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
 
       setIsLoadingTimeSlots(true);
       try {
-        const resAppointments = await fetch(`/api/appointments`);
+        const selectedDateStr = format(watchDate, 'yyyy-MM-dd');
+        const appointmentsUrl = landingId
+          ? `/api/appointments?landingPageId=${encodeURIComponent(
+              landingId,
+            )}&date=${encodeURIComponent(selectedDateStr)}`
+          : null;
+
+        if (!appointmentsUrl) {
+          setAvailableTimeSlots([]);
+          setIsLoadingTimeSlots(false);
+          return;
+        }
+
+        const resAppointments = await fetch(appointmentsUrl);
         if (!resAppointments.ok) {
           toast({ title: 'Error cargando citas', variant: 'destructive' });
           setAvailableTimeSlots([]);
@@ -273,22 +374,17 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
         const dataAppointments = await resAppointments.json();
         const allAppointments = dataAppointments?.data ?? [];
 
-        const selectedDateStr = format(watchDate, 'yyyy-MM-dd');
-
         // Obtener duración del servicio seleccionado para calcular el fin del slot candidato
         const currentServiceId = watchService;
         const currentService = services.find(
-          (s: any) => s.id.toString() === currentServiceId
+          (s: any) => s.id.toString() === currentServiceId,
         );
         const serviceDurationMinutes = currentService?.duration_minutes || 30; // Default 30 min
 
-        // 1. Filtrar citas del día seleccionado
-        const dayAppointments = allAppointments.filter((appointment: any) => {
-          if (!appointment.start_datetime || appointment.status === 'Cancelada')
-            return false;
-          const appointmentDate = new Date(appointment.start_datetime);
-          return format(appointmentDate, 'yyyy-MM-dd') === selectedDateStr;
-        });
+        const dayAppointments = allAppointments.filter(
+          (appointment: any) =>
+            appointment?.start_datetime && appointment?.status !== 'Cancelada',
+        );
 
         // 2. Generar slots y verificar COLISIÓN DE RANGOS (Overlap)
 
@@ -302,12 +398,28 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
           'friday',
           'saturday',
         ];
-        const dayName = daysMap[watchDate.getDay()];
+        const normalizeDayKey = (value: string) => {
+          const v = (value || '').trim().toLowerCase();
+          const map: Record<string, string> = {
+            lunes: 'monday',
+            martes: 'tuesday',
+            miércoles: 'wednesday',
+            miercoles: 'wednesday',
+            jueves: 'thursday',
+            viernes: 'friday',
+            sábado: 'saturday',
+            sabado: 'saturday',
+            domingo: 'sunday',
+          };
+          return map[v] ?? v;
+        };
+
+        const dayName = normalizeDayKey(daysMap[watchDate.getDay()]);
 
         // Buscar horario del día
         const daySchedule =
           schedules.length > 0
-            ? schedules.find((s) => s.day_of_week === dayName)
+            ? schedules.find((s) => normalizeDayKey(s.day_of_week) === dayName)
             : null;
 
         // Defaults si no hay schedules cargados (fallback a 9-19)
@@ -415,7 +527,7 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
                 // Intentar buscar duración del servicio original si está disponible en 'services'
                 // Nota: app.service_id debe coincidir con el tipo de ID en services (string vs number)
                 const originalService = services.find(
-                  (s) => s.id == app.service_id
+                  (s) => s.id == app.service_id,
                 );
                 const duration = originalService?.duration_minutes || 30;
                 appEnd = appStart + duration * 60 * 1000;
@@ -427,14 +539,14 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
               if (overlaps) {
                 console.log(
                   `[DEBUG] Conflicto: Slot ${slotTime} (${new Date(
-                    slotStartTime
+                    slotStartTime,
                   ).toLocaleTimeString()} - ${new Date(
-                    slotEndTime
+                    slotEndTime,
                   ).toLocaleTimeString()}) choca con cita ${app.id} (${new Date(
-                    appStart
+                    appStart,
                   ).toLocaleTimeString()} - ${new Date(
-                    appEnd
-                  ).toLocaleTimeString()})`
+                    appEnd,
+                  ).toLocaleTimeString()})`,
                 );
               }
 
@@ -465,27 +577,62 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
     return () => {
       cancelled = true;
     };
-  }, [toast, watchDate, watchService, services, schedules]);
+  }, [
+    toast,
+    watchDate,
+    watchService,
+    services,
+    schedules,
+    landingId,
+    availabilityTick,
+  ]);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     console.log(values);
+    if (isSubmittingBooking) return;
     try {
+      setIsSubmittingBooking(true);
+      const dateStr = format(values.date, 'yyyy-MM-dd');
+      const tzOffsetMinutes = values.date.getTimezoneOffset();
       const res = await fetch('/api/booking', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          landingId,
+          service: values.service,
+          promotion: values.promotion,
+          date: dateStr,
+          time: values.time,
+          name: values.name,
+          email: values.email,
+          phone: values.phone,
+          notes: values.notes,
+          tzOffsetMinutes,
+        }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || 'Error al agendar la cita');
+        if (res.status === 409) {
+          setAvailabilityTick((t) => t + 1);
+        }
+        throw new Error(
+          data.details || data.error || 'Error al agendar la cita',
+        );
       }
 
       // Avanzar al paso de confirmación
       setStep(2);
+      setAvailabilityTick((t) => t + 1);
+      requestAnimationFrame(() => {
+        bookingSectionRef.current?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        });
+      });
       toast({
         title: '¡Cita agendada con éxito!',
         description: `Te esperamos el ${format(values.date, 'PPP', {
@@ -502,16 +649,27 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
           'Hubo un problema al procesar tu solicitud. Intenta nuevamente.',
         variant: 'destructive',
       });
+    } finally {
+      setIsSubmittingBooking(false);
     }
   };
 
   const handleContinueToStep2 = async () => {
+    if (isSubmittingBooking) return;
     // Validar todos los campos del paso 1
     const result = await form.trigger(
-      ['service', /* "stylist", */ 'date', 'time', 'name', 'email', 'phone'],
+      [
+        'service',
+        'promotion',
+        /* "stylist", */ 'date',
+        'time',
+        'name',
+        'email',
+        'phone',
+      ],
       {
         shouldFocus: true,
-      }
+      },
     );
 
     if (result) {
@@ -559,7 +717,7 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
         label: `${format(weekStart, 'd MMM', { locale: es })} - ${format(
           weekEnd,
           'd MMM',
-          { locale: es }
+          { locale: es },
         )}`,
         start: weekStart,
       });
@@ -580,7 +738,23 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
   }, [selectedMonth, selectedWeekStart]);
 
   return (
-    <section id="booking" className="py-16 md:py-24">
+    <section
+      ref={bookingSectionRef}
+      id="booking"
+      className="relative py-16 md:py-24"
+    >
+      {/* Fondo de mármol */}
+      <div
+        className="absolute inset-0 -z-10 bg-cover bg-center"
+        style={{
+          backgroundImage: 'url(/landing-page/marmol-bg.avif)',
+        }}
+      />
+      {/* Overlay de rosa para modo claro */}
+      <div className="absolute inset-0 -z-10 bg-primary/20 dark:bg-darkNude/40" />
+      {/* Overlay oscuro para modo dark */}
+      <div className="absolute inset-0 -z-10 bg-cream/15 dark:bg-darkBackground/70" />
+
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
@@ -598,7 +772,7 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
               <div
                 className={cn(
                   'w-10 h-10 rounded-full flex items-center justify-center text-white font-bold',
-                  step >= 1 ? 'bg-primary' : 'bg-muted'
+                  step >= 1 ? 'bg-primary' : 'bg-muted',
                 )}
               >
                 1
@@ -612,7 +786,7 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
               <div
                 className={cn(
                   'w-10 h-10 rounded-full flex items-center justify-center text-white font-bold',
-                  step >= 2 ? 'bg-primary' : 'bg-muted'
+                  step >= 2 ? 'bg-primary' : 'bg-muted',
                 )}
               >
                 2
@@ -631,9 +805,26 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
                   Selecciona el servicio, profesional, fecha y hora
                 </CardDescription>
               </CardHeader>
-              <CardContent>
+              <CardContent className="relative">
+                {isSubmittingBooking && (
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 backdrop-blur-sm">
+                    <div className="flex items-center gap-2 rounded-md border bg-background px-4 py-3 shadow-sm">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-sm font-medium">
+                        Enviando cita...
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <Form {...form}>
-                  <form className="space-y-6">
+                  <form
+                    className="space-y-6"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (isSubmittingBooking) return;
+                      void handleContinueToStep2();
+                    }}
+                  >
                     <FormField
                       control={form.control}
                       name="service"
@@ -668,7 +859,8 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
                                       key={service.id}
                                       value={service.id.toString()}
                                     >
-                                      {service.title} - {service.price}€
+                                      {service.title} -{' '}
+                                      {formatMXN(service.price)}
                                     </SelectItem>
                                   ))
                                 )}
@@ -718,9 +910,10 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
                                       value={promotion.id.toString()}
                                     >
                                       {promotion.title} -{' '}
-                                      {promotion.discount_price ||
-                                        promotion.price}
-                                      €
+                                      {formatMXN(
+                                        promotion.discount_price ||
+                                          promotion.price,
+                                      )}
                                     </SelectItem>
                                   ))
                                 )}
@@ -958,8 +1151,19 @@ export default function Booking({ landingId = '' }: { landingId?: string }) {
                 </Form>
               </CardContent>
               <CardFooter>
-                <Button className="w-full" onClick={handleContinueToStep2}>
-                  Continuar
+                <Button
+                  className="w-full"
+                  onClick={handleContinueToStep2}
+                  disabled={isSubmittingBooking}
+                >
+                  {isSubmittingBooking ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Enviando...
+                    </>
+                  ) : (
+                    'Continuar'
+                  )}
                 </Button>
               </CardFooter>
             </Card>

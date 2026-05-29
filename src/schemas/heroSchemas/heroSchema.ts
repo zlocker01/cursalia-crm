@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const heroSchema = z.object({
-  id: z.number().optional(),
+  id: z.string().optional(),
   title: z
     .string()
     .min(1, "El título es requerido")

@@ -72,11 +72,11 @@ const appointmentsByHourData = [
 ];
 
 const appointmentsByServiceData = [
-  { name: "Corte de cabello", value: 35, color: "#8884d8" },
-  { name: "Manicura", value: 20, color: "#82ca9d" },
-  { name: "Tratamiento facial", value: 15, color: "#ffc658" },
-  { name: "Masaje", value: 18, color: "#ff8042" },
-  { name: "Tinte", value: 12, color: "#0088fe" },
+  { name: "Corte de cabello", value: 35, color: "#B89B68" },
+  { name: "Manicura", value: 20, color: "#C9A7A1" },
+  { name: "Tratamiento facial", value: 15, color: "#D8B8B2" },
+  { name: "Masaje", value: 18, color: "#D6C2A1" },
+  { name: "Tinte", value: 12, color: "#8A3B3E" },
 ];
 
 const appointmentStatusData = [
@@ -304,7 +304,7 @@ export function AppointmentsAnalysis() {
                       <Bar
                         dataKey="citas"
                         name="Número de citas"
-                        fill="#8884d8"
+                        fill="#C9A7A1"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -347,7 +347,7 @@ export function AppointmentsAnalysis() {
                       <Bar
                         dataKey="citas"
                         name="Número de citas"
-                        fill="#82ca9d"
+                        fill="#D8B8B2"
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -401,7 +401,7 @@ export function AppointmentsAnalysis() {
                       itemStyle={{ padding: "2px 0" }}
                       labelStyle={{ fontWeight: "bold", marginBottom: "4px" }}
                     />
-                    <Scatter data={heatmapData} fill="#8884d8" shape="circle" />
+                    <Scatter data={heatmapData} fill="#C9A7A1" shape="circle" />
                   </ScatterChart>
                 </ResponsiveContainer>
               </div>
@@ -432,7 +432,7 @@ export function AppointmentsAnalysis() {
                         cy="50%"
                         labelLine={false}
                         outerRadius={100}
-                        fill="#8884d8"
+                        fill="#B89B68"
                         dataKey="value"
                         label={({ name, percent }) =>
                           `${name} ${(percent * 100).toFixed(0)}%`
@@ -530,7 +530,7 @@ export function AppointmentsAnalysis() {
                         cy="50%"
                         innerRadius={60}
                         outerRadius={90}
-                        fill="#8884d8"
+                        fill="#B89B68"
                         paddingAngle={5}
                         dataKey="value"
                         label={({ name, percent }) =>

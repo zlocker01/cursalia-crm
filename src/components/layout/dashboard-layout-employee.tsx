@@ -1,10 +1,11 @@
-"use client";
+'use client';
 
-import type React from "react";
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import type React from 'react';
+import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import {
+  Bell,
   Calendar,
   CameraIcon,
   Clock,
@@ -17,17 +18,26 @@ import {
   User,
   Users,
   X,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+} from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Sheet,
   SheetContent,
   SheetTitle,
   SheetHeader,
-} from "@/components/ui/sheet";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { useMediaQuery } from "@/hooks/use-media-query";
+} from '@/components/ui/sheet';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { createClient } from '@/utils/supabase/client';
 
 export function DashboardLayoutEmployee({
   children,
@@ -37,9 +47,26 @@ export function DashboardLayoutEmployee({
   landingId: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
-  const isMobile = useMediaQuery("(max-width: 768px)");
+  const isMobile = useMediaQuery('(max-width: 768px)');
   const [scrolled, setScrolled] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsOpenRef = useRef(false);
+  const [notificationPermission, setNotificationPermission] = useState<
+    NotificationPermission | 'unsupported'
+  >('unsupported');
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notifications, setNotifications] = useState<
+    Array<{
+      id: string;
+      created_at?: string;
+      start_datetime?: string;
+      status?: string;
+    }>
+  >([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const ownerUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -50,27 +77,196 @@ export function DashboardLayoutEmployee({
       }
     };
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener('scroll', handleScroll);
 
     return () => {
-      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener('scroll', handleScroll);
     };
   }, []);
 
+  useEffect(() => {
+    notificationsOpenRef.current = notificationsOpen;
+  }, [notificationsOpen]);
+
+  useEffect(() => {
+    if (typeof Notification === 'undefined') {
+      setNotificationPermission('unsupported');
+      return;
+    }
+    setNotificationPermission(Notification.permission);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+
+    const formatDateTime = (iso?: string) => {
+      if (!iso) return 'Fecha no disponible';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return 'Fecha no disponible';
+      return d.toLocaleString('es-MX', {
+        year: 'numeric',
+        month: 'short',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    };
+
+    const loadInitial = async () => {
+      setNotificationsLoading(true);
+      try {
+        const res = await fetch(
+          `/api/appointments?landingPageId=${encodeURIComponent(landingId)}`,
+        );
+        const json = await res.json();
+        const list = Array.isArray(json?.data) ? json.data : [];
+        const mapped = list
+          .map((a: any) => ({
+            id: String(a.id),
+            created_at: a.created_at as string | undefined,
+            start_datetime: a.start_datetime as string | undefined,
+            status: a.status as string | undefined,
+          }))
+          .sort((a: any, b: any) => {
+            const am = a.created_at ? Date.parse(a.created_at) : 0;
+            const bm = b.created_at ? Date.parse(b.created_at) : 0;
+            return bm - am;
+          })
+          .slice(0, 10);
+
+        if (cancelled) return;
+
+        setNotifications(mapped);
+
+        const lastSeenKey = `notif_last_seen_${landingId}`;
+        const lastSeen = Number(localStorage.getItem(lastSeenKey) || 0);
+        const unread = mapped.filter((n: { id: string; created_at?: string; start_datetime?: string; status?: string }) => {
+          const ms = n.created_at ? Date.parse(n.created_at) : 0;
+          return ms > lastSeen;
+        }).length;
+        setUnreadCount(unread);
+      } catch {
+        if (!cancelled) {
+          setNotifications([]);
+          setUnreadCount(0);
+        }
+      } finally {
+        if (!cancelled) {
+          setNotificationsLoading(false);
+        }
+      }
+    };
+
+    const init = async () => {
+      if (!landingId) return;
+
+      try {
+        const res = await fetch(
+          `/api/schedule?landingPageId=${encodeURIComponent(landingId)}`,
+        );
+        const json = await res.json();
+        const uid = typeof json?.userId === 'string' ? json.userId : null;
+        if (!uid || cancelled) return;
+        ownerUserIdRef.current = uid;
+      } catch {
+        return;
+      }
+
+      await loadInitial();
+
+      const uid = ownerUserIdRef.current;
+      if (!uid || cancelled) return;
+
+      const channel = supabase
+        .channel(`appointments-notifications-${uid}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'appointments',
+            filter: `user_id=eq.${uid}`,
+          },
+          (payload) => {
+            if (cancelled) return;
+            const row = (payload as any)?.new ?? {};
+            const item = {
+              id: String(row.id),
+              created_at: row.created_at as string | undefined,
+              start_datetime: row.start_datetime as string | undefined,
+              status: row.status as string | undefined,
+            };
+
+            setNotifications((prev) => {
+              const next = [item, ...prev.filter((p) => p.id !== item.id)];
+              return next.slice(0, 10);
+            });
+
+            const lastSeenKey = `notif_last_seen_${landingId}`;
+            const lastSeen = Number(localStorage.getItem(lastSeenKey) || 0);
+            const createdMs = item.created_at ? Date.parse(item.created_at) : 0;
+            const shouldCountAsUnread =
+              createdMs > lastSeen && !notificationsOpenRef.current;
+            if (shouldCountAsUnread) {
+              setUnreadCount((c) => Math.min(99, c + 1));
+            }
+
+            if (
+              typeof Notification !== 'undefined' &&
+              Notification.permission === 'granted' &&
+              document.visibilityState !== 'visible'
+            ) {
+              try {
+                new Notification('Nueva cita agendada', {
+                  body: `Fecha: ${formatDateTime(item.start_datetime)}`,
+                  tag: item.id,
+                });
+              } catch {}
+            }
+          },
+        )
+        .subscribe();
+
+      return () => {
+        supabase.removeChannel(channel);
+      };
+    };
+
+    let cleanup: void | (() => void);
+    init().then((c) => {
+      cleanup = c;
+    });
+
+    return () => {
+      cancelled = true;
+      if (cleanup) cleanup();
+    };
+  }, [landingId]);
+
+  const requestNotificationsPermission = async () => {
+    if (typeof Notification === 'undefined') {
+      setNotificationPermission('unsupported');
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    setNotificationPermission(permission);
+  };
+
   const routes = [
     {
-      title: "Calendario de Citas",
+      title: 'Calendario de Citas',
       href: `/session/employee/calendar/${landingId}`,
       icon: Calendar,
     },
     {
-      title: "Pacientes",
-      href: "/session/employee/clients",
+      title: 'Pacientes',
+      href: '/session/employee/clients',
       icon: Users,
     },
     {
-      title: "Perfil",
-      href: "/session/employee/profile",
+      title: 'Perfil',
+      href: '/session/employee/profile',
       icon: User,
     },
   ];
@@ -90,16 +286,16 @@ export function DashboardLayoutEmployee({
   return (
     <div className="flex min-h-screen flex-col md:flex-row bg-background text-foreground transition-colors duration-300">
       {/* Desktop Sidebar */}
-      <div className="hidden w-64 flex-col border-r bg-card md:flex">
-        <div className="flex h-14 items-center border-b px-4">
+      <div className="hidden w-64 flex-col border-r bg-blushLight dark:bg-card md:flex">
+        <div className="flex h-24 items-center border-b px-4">
           <Link
             href="/session/employee/calendar"
-            className="flex items-center gap-2 font-semibold justify-center"
+            className="flex w-full items-center justify-center gap-2 font-semibold font-serif"
           >
             <img
               src="/landing-page/logo.png"
               alt="odontologo Tlaxcala"
-              className="max-h-44 flex justify-center"
+              className="h-16 w-auto object-contain"
             />
           </Link>
         </div>
@@ -108,10 +304,10 @@ export function DashboardLayoutEmployee({
             {routes.map((route) => (
               <Button
                 key={route.href}
-                variant={pathname === route.href ? "secondary" : "ghost"}
+                variant={pathname === route.href ? 'secondary' : 'ghost'}
                 className={cn(
-                  "justify-start gap-2",
-                  pathname === route.href && "font-medium",
+                  'justify-start gap-2',
+                  pathname === route.href && 'font-medium',
                 )}
                 asChild
               >
@@ -129,7 +325,7 @@ export function DashboardLayoutEmployee({
               <Users className="h-4 w-4 text-primary" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium">Ortoestetik</p>
+              <p className="text-sm font-medium">Carla Ruiz</p>
               <p className="text-xs text-muted-foreground">Empleado</p>
             </div>
             <ThemeToggle />
@@ -139,17 +335,20 @@ export function DashboardLayoutEmployee({
 
       {/* Mobile Sidebar */}
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="p-0 w-[80%] max-w-[300px]">
+        <SheetContent
+          side="left"
+          className="p-0 w-[80%] max-w-[300px] bg-blushLight dark:bg-card"
+        >
           <SheetHeader className="border-b px-4 py-3">
-            <SheetTitle className="flex items-center gap-2 justify-center">
+            <SheetTitle className="flex items-center gap-2 justify-center font-serif">
               <Link
                 href="/session/employee/calendar"
-                className="flex items-center gap-2 font-semibold"
+                className="flex w-full items-center justify-center gap-2 font-semibold"
               >
                 <img
                   src="/landing-page/logo.png"
                   alt="estetica y barberia en Tlaxcala"
-                  className="max-h-20"
+                  className="h-16 w-auto object-contain"
                 />
               </Link>
             </SheetTitle>
@@ -159,10 +358,10 @@ export function DashboardLayoutEmployee({
               {routes.map((route) => (
                 <Button
                   key={route.href}
-                  variant={pathname === route.href ? "secondary" : "ghost"}
+                  variant={pathname === route.href ? 'secondary' : 'ghost'}
                   className={cn(
-                    "justify-start gap-2",
-                    pathname === route.href && "font-medium",
+                    'justify-start gap-2',
+                    pathname === route.href && 'font-medium',
                   )}
                   asChild
                   onClick={() => setOpen(false)}
@@ -192,7 +391,9 @@ export function DashboardLayoutEmployee({
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col">
-        <header className={`sticky top-0 z-10 flex h-14 items-center gap-4 border-b px-4 md:px-6 transition-colors duration-300 ${scrolled ? "bg-black/90 shadow-lg" : "bg-card"}`}>
+        <header
+          className={`sticky top-0 z-10 flex h-14 items-center gap-4 border-b px-4 md:px-6 transition-colors duration-300 ${scrolled ? 'bg-blushLight/90 shadow-lg dark:bg-secondary/90' : 'bg-blushLight dark:bg-card'}`}
+        >
           <Button
             variant="ghost"
             size="icon"
@@ -214,6 +415,96 @@ export function DashboardLayoutEmployee({
             </Link>
           </Button>
           <div className="ml-auto flex items-center gap-2">
+            <DropdownMenu
+              open={notificationsOpen}
+              onOpenChange={(value) => {
+                setNotificationsOpen(value);
+                if (value && landingId) {
+                  const now = Date.now();
+                  localStorage.setItem(
+                    `notif_last_seen_${landingId}`,
+                    String(now),
+                  );
+                  setUnreadCount(0);
+                }
+              }}
+            >
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="relative">
+                  <Bell className="h-5 w-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-medium text-destructive-foreground">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                  <span className="sr-only">Notificaciones</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Notificaciones</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+
+                {notificationPermission !== 'unsupported' &&
+                  notificationPermission !== 'granted' && (
+                    <>
+                      <DropdownMenuItem
+                        onSelect={(e) => {
+                          e.preventDefault();
+                          void requestNotificationsPermission();
+                        }}
+                      >
+                        Activar notificaciones
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+
+                {notificationsLoading ? (
+                  <DropdownMenuItem disabled>Cargando...</DropdownMenuItem>
+                ) : notifications.length === 0 ? (
+                  <DropdownMenuItem disabled>
+                    Sin notificaciones
+                  </DropdownMenuItem>
+                ) : (
+                  notifications.map((n) => (
+                    <DropdownMenuItem
+                      key={n.id}
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        router.push(`/session/employee/calendar/${landingId}`);
+                      }}
+                      className="flex flex-col items-start gap-0.5"
+                    >
+                      <span className="text-sm font-medium">
+                        Nueva cita agendada
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {n.start_datetime
+                          ? new Date(n.start_datetime).toLocaleString('es-MX', {
+                              year: 'numeric',
+                              month: 'short',
+                              day: '2-digit',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })
+                          : 'Fecha no disponible'}
+                        {n.status ? ` · ${n.status}` : ''}
+                      </span>
+                    </DropdownMenuItem>
+                  ))
+                )}
+
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    router.push(`/session/employee/calendar/${landingId}`);
+                  }}
+                >
+                  Ver calendario
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <ThemeToggle />
           </div>
         </header>

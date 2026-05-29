@@ -67,7 +67,7 @@ export function AppointmentsByServiceChart({
           cy="50%"
           labelLine={false}
           outerRadius={100}
-          fill="#8884d8"
+          fill="#B89B68"
           dataKey="value"
           label={({ name, percent }) =>
             `${name} ${(percent * 100).toFixed(0)}%`

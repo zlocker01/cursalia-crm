@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from "react";
+import { useState, useEffect } from 'react';
 import {
   Cell,
   Pie,
@@ -8,16 +8,16 @@ import {
   ResponsiveContainer,
   Tooltip,
   Legend,
-} from "recharts";
-import { Skeleton } from "@/components/ui/skeleton";
+} from 'recharts';
+import { Skeleton } from '@/components/ui/skeleton';
 
 // Datos de ejemplo para el gráfico
 const data = [
-  { name: "Corte de cabello", value: 5000, color: "#8884d8" },
-  { name: "Manicura", value: 3000, color: "#82ca9d" },
-  { name: "Tratamiento facial", value: 4500, color: "#ffc658" },
-  { name: "Masaje", value: 3800, color: "#ff8042" },
-  { name: "Tinte", value: 2500, color: "#0088fe" },
+  { name: 'Corte de cabello', value: 5000, color: '#B89B68' },
+  { name: 'Manicura', value: 3000, color: '#C9A7A1' },
+  { name: 'Tratamiento facial', value: 4500, color: '#D8B8B2' },
+  { name: 'Masaje', value: 3800, color: '#D6C2A1' },
+  { name: 'Tinte', value: 2500, color: '#8A3B3E' },
 ];
 
 export function ServiceRevenueChart() {
@@ -61,19 +61,19 @@ export function ServiceRevenueChart() {
             ))}
           </Pie>
           <Tooltip
-            formatter={(value) => [`$${value.toLocaleString()}`, "Ingresos"]}
+            formatter={(value) => [`$${value.toLocaleString()}`, 'Ingresos']}
             contentStyle={{
-              backgroundColor: "var(--background)",
-              borderColor: "var(--border)",
-              borderWidth: "1px",
-              borderRadius: "0.375rem",
+              backgroundColor: 'hsl(var(--background))',
+              borderColor: 'hsl(var(--border))',
+              borderWidth: '1px',
+              borderRadius: '0.375rem',
               boxShadow:
-                "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-              color: "var(--foreground)",
-              padding: "8px 12px",
+                '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+              color: 'hsl(var(--foreground))',
+              padding: '8px 12px',
             }}
-            itemStyle={{ padding: "2px 0" }}
-            labelStyle={{ fontWeight: "bold", marginBottom: "4px" }}
+            itemStyle={{ padding: '2px 0' }}
+            labelStyle={{ fontWeight: 'bold', marginBottom: '4px' }}
           />
           <Legend />
         </PieChart>

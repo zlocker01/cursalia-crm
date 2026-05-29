@@ -73,11 +73,21 @@ export function LandingHeroImageEditor({
 
       const publicUrl = urlData.publicUrl;
 
+      let effectiveHeroSectionId = heroSectionId;
+      if (!effectiveHeroSectionId) {
+        const heroRes = await fetch(`/api/heroSection/${landing_id}`);
+        if (heroRes.ok) {
+          const heroJson = await heroRes.json();
+          effectiveHeroSectionId = heroJson?.data?.id;
+        }
+      }
+
       const response = await fetch(`/api/heroSection/${landing_id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: heroSectionId, //! temporal id para deespues obtenerlo directo
+          id: effectiveHeroSectionId,
+          landing_page_id: landing_id,
           image: publicUrl,
         }),
       });

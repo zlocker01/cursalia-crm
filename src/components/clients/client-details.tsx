@@ -130,10 +130,13 @@ export function ClientDetails({ client, onDeleteSuccess, onNewAppointmentClick }
         method: "DELETE",
       });
       if (!response.ok) {
-        const errorData = await response
-          .json()
-          .catch(() => ({ message: "Error al eliminar el paciente" }));
-        throw new Error(errorData.message || "Error al eliminar el paciente");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.message ||
+            errorData.error ||
+            errorData.details ||
+            "Error al eliminar el paciente",
+        );
       }
       toast({
         title: "Paciente eliminado",
@@ -173,7 +176,7 @@ export function ClientDetails({ client, onDeleteSuccess, onNewAppointmentClick }
         return (
           <Badge
             variant="proceso"
-            className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100"
+            className="bg-gold/20 text-gold dark:bg-gold/30 dark:text-gold"
           >
             <Clock className="mr-1 h-3 w-3" /> En Proceso
           </Badge>

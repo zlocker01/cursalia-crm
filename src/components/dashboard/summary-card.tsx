@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import type { ReactNode } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 
 interface SummaryCardProps {
   title: string;
@@ -15,7 +15,7 @@ export function SummaryCard({
   title,
   value,
   changePercent,
-  changeLabel = "respecto al mes anterior",
+  changeLabel = 'respecto al mes anterior',
   icon,
   loading,
 }: SummaryCardProps) {
@@ -34,11 +34,11 @@ export function SummaryCard({
             variant="outline"
             className={
               isPositive
-                ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
-                : "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100"
+                ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100'
+                : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100'
             }
           >
-            {isPositive ? "+" : ""}
+            {isPositive ? '+' : ''}
             {changePercent}%
           </Badge>
           <span className="text-xs text-muted-foreground ml-2">

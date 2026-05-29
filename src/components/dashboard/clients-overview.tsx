@@ -12,9 +12,9 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 const data = [
-  { name: "Nuevos", value: 25, color: "#8884d8" },
-  { name: "Recurrentes", value: 45, color: "#82ca9d" },
-  { name: "Inactivos", value: 30, color: "#ffc658" },
+  { name: "Nuevos", value: 25, color: "#B89B68" },
+  { name: "Recurrentes", value: 45, color: "#C9A7A1" },
+  { name: "Inactivos", value: 30, color: "#8A3B3E" },
 ];
 
 export function ClientsOverview() {
@@ -49,7 +49,7 @@ export function ClientsOverview() {
             cy="50%"
             labelLine={false}
             outerRadius={80}
-            fill="#8884d8"
+            fill="#B89B68"
             dataKey="value"
             label={({ name, percent }) =>
               `${name} ${(percent * 100).toFixed(0)}%`
@@ -61,13 +61,13 @@ export function ClientsOverview() {
           </Pie>
           <Tooltip
             contentStyle={{
-              backgroundColor: "var(--background)",
-              borderColor: "var(--border)",
+              backgroundColor: "hsl(var(--background))",
+              borderColor: "hsl(var(--border))",
               borderWidth: "1px",
               borderRadius: "0.375rem",
               boxShadow:
                 "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)",
-              color: "var(--foreground)",
+              color: "hsl(var(--foreground))",
               padding: "8px 12px",
             }}
             itemStyle={{ padding: "2px 0" }}

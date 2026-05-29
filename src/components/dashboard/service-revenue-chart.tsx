@@ -90,14 +90,6 @@ export function ServiceRevenueChart({
         if (serviceData.length > 0) {
           setData(serviceData);
         } else {
-          // Si no hay datos de Supabase, usa datos de ejemplo
-          // setData([
-          //   { name: "Corte para caballero", value: 48, color: '#8884d8' },
-          //   { name: "Corte para dama", value: 44, color: '#82ca9d' },
-          //   { name: "Perfilado de Cejas", value: 13, color: '#ffc658' },
-          //   { name: "Esmaltado Gelish", value: 11, color: '#ff8042' },
-          //   { name: "Corte Infantil", value: 9, color: '#0088fe' },
-          // ]);
         }
       } catch (err) {
         console.error('Error fetching service data:', err);

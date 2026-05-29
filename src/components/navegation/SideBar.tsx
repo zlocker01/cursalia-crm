@@ -134,7 +134,7 @@ export const SideBar = () => {
 
       <button
         onClick={toggleMenu}
-        className="fixed bottom-6 left-6 z-50 flex md:hidden bg-primaryColor hover:bg-primaryColor/90 text-white p-3 rounded-full shadow-lg transition-all duration-300 transform hover:scale-105"
+        className="fixed bottom-6 left-6 z-50 flex md:hidden bg-gold hover:bg-gold/90 text-white p-3 rounded-full shadow-luxury transition-all duration-300 transform hover:scale-105"
         aria-label="Toggle Sidebar"
       >
         {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -148,8 +148,8 @@ export const SideBar = () => {
       >
         <div className="h-full px-3 py-6 overflow-y-auto">
           <div className="flex items-center justify-center mb-8">
-            <h1 className="text-2xl font-bold text-primaryColor">
-              Ortoestetika
+            <h1 className="text-2xl font-bold text-primary font-serif">
+              Carla Ruiz
             </h1>
           </div>
 
@@ -161,8 +161,8 @@ export const SideBar = () => {
                   className={cn(
                     "flex items-center justify-between p-3 rounded-lg cursor-pointer transition-all",
                     isActive("/pacientes")
-                      ? "bg-primaryColor text-white"
-                      : "text-primaryText dark:text-secondaryText hover:bg-muted",
+                      ? "bg-primary text-primary-foreground"
+                      : "text-foreground hover:bg-muted",
                   )}
                   onClick={togglePatientSubmenu}
                 >
@@ -186,8 +186,8 @@ export const SideBar = () => {
                         className={cn(
                           "flex items-center p-2 rounded-md transition-colors",
                           pathname === "/pacientes"
-                            ? "bg-primaryColor/10 text-primaryColor font-medium"
-                            : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                            ? "bg-primary/10 text-primary font-medium"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
                         <span>Lista de Pacientes</span>
@@ -203,8 +203,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("detalles")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <span>Detalles</span>
@@ -216,8 +216,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("editar")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <Edit className="h-4 w-4 mr-2" />
@@ -230,8 +230,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("objetivos")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <Target className="h-4 w-4 mr-2" />
@@ -244,8 +244,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("pruebas")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <FileSpreadsheet className="h-4 w-4 mr-2" />
@@ -258,8 +258,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("notas")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <StickyNote className="h-4 w-4 mr-2" />
@@ -272,8 +272,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("medicamentos")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <Pill className="h-4 w-4 mr-2" />
@@ -286,8 +286,8 @@ export const SideBar = () => {
                             className={cn(
                               "flex items-center p-2 rounded-md transition-colors",
                               isSubActive("documentos")
-                                ? "bg-primaryColor/10 text-primaryColor font-medium"
-                                : "text-muted-foreground hover:bg-muted hover:text-primaryText",
+                                ? "bg-primary/10 text-primary font-medium"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                           >
                             <FileText className="h-4 w-4 mr-2" />
@@ -306,7 +306,7 @@ export const SideBar = () => {
                   href="/pacientes"
                   className={cn(
                     "flex items-center p-3 rounded-lg cursor-pointer transition-all",
-                    "text-primaryText dark:text-secondaryText hover:bg-muted",
+                    "text-foreground hover:bg-muted",
                   )}
                 >
                   <Users className="h-5 w-5 mr-3" />
@@ -323,8 +323,8 @@ export const SideBar = () => {
                 className={cn(
                   "flex items-center p-3 rounded-lg cursor-pointer transition-all",
                   pathname === "/perfil"
-                    ? "bg-primaryColor text-white"
-                    : "text-primaryText dark:text-secondaryText hover:bg-muted",
+                    ? "bg-primary text-primary-foreground"
+                    : "text-foreground hover:bg-muted",
                 )}
               >
                 <UserCircle className="h-5 w-5 mr-3" />

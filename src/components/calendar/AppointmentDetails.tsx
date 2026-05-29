@@ -54,7 +54,19 @@ export function AppointmentDetails({
 
   const handleCancelAppointment = async () => {
     try {
-      const response = await fetch(`/api/appointments/${appointment.id}`, {
+      const appointmentId = appointment?.id;
+      if (!appointmentId) {
+        setShowCancelDialog(false);
+        toast({
+          title: 'Error',
+          description:
+            'No se pudo cancelar la cita porque falta el ID. Recarga la página e inicia sesión de nuevo si es necesario.',
+          variant: 'destructive',
+        });
+        return;
+      }
+
+      const response = await fetch(`/api/appointments/${appointmentId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -63,7 +75,20 @@ export function AppointmentDetails({
       });
 
       if (!response.ok) {
-        throw new Error('Error al cancelar la cita');
+        const raw = await response.text().catch(() => '');
+        let message = 'Error al cancelar la cita';
+        try {
+          const parsed = raw ? JSON.parse(raw) : null;
+          message =
+            parsed?.message ||
+            parsed?.details ||
+            parsed?.error ||
+            parsed?.errors?.[0] ||
+            message;
+        } catch {
+          if (raw) message = raw;
+        }
+        throw new Error(message);
       }
 
       setShowCancelDialog(false);

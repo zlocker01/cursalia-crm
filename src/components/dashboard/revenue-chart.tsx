@@ -114,7 +114,7 @@ export function RevenueChart({
                 }}
               />
               <Legend />
-              <Bar dataKey="ingresos" fill="#8884d8" name="Ingresos" />
+              <Bar dataKey="ingresos" fill="#B89B68" name="Ingresos" />
             </BarChart>
           </ChartContainer>
         </div>

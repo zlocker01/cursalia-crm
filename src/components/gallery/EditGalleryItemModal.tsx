@@ -58,7 +58,7 @@ export default function EditGalleryItemModal({
   } = useForm<GalleryFormData>({
     resolver: zodResolver(galleryItemFormSchema) as any,
     defaultValues: {
-      title: item.title,
+      title: item.title ?? "",
       description: item.description || "",
       category: item.category as Category,
       is_before_after: item.is_before_after || false,
@@ -69,7 +69,7 @@ export default function EditGalleryItemModal({
     setIsMounted(true);
     // Reset form when item changes
     reset({
-      title: item.title,
+      title: item.title ?? "",
       description: item.description || "",
       category: item.category as Category,
       is_before_after: item.is_before_after,
@@ -189,7 +189,7 @@ export default function EditGalleryItemModal({
             <select
               id="category"
               {...register("category")}
-              className="mt-1 block w-full rounded-md border border-gray-300 py-2 px-3 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 sm:text-sm"
+              className="mt-1 block w-full rounded-md border border-blushLight py-2 px-3 shadow-sm focus:border-primary focus:outline-none focus:ring-primary sm:text-sm bg-card text-text"
             >
               {categories.map((category) => (
                 <option key={category} value={category}>
@@ -204,7 +204,7 @@ export default function EditGalleryItemModal({
               type="checkbox"
               id="is_before_after"
               {...register("is_before_after")}
-              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              className="h-4 w-4 rounded border-blushLight text-primary focus:ring-primary"
             />
             <label
               htmlFor="is_before_after"

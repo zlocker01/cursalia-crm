@@ -119,6 +119,8 @@ export function LandingHeroTextEditor({
 
   return (
     <form onSubmit={handleSubmit(onSubmitText)} className="space-y-4">
+      <input type="hidden" {...register("id")} />
+      <input type="hidden" {...register("user_id")} />
       <div className="space-y-2">
         <Label htmlFor={`${id}-hero-title`}>Título</Label>
         <Input

@@ -31,9 +31,9 @@ export const DarkModeButton = () => {
       aria-label="Cambiar tema"
     >
       {theme === "dark" ? (
-        <Sun className="h-5 w-5 text-yellow-300" />
+        <Sun className="h-5 w-5 text-gold" />
       ) : (
-        <Moon className="h-5 w-5 text-purple-700" />
+        <Moon className="h-5 w-5 text-gold" />
       )}
     </Button>
   );

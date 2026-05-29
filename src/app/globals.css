@@ -4,78 +4,84 @@
 
 @layer base {
   :root {
-    --font-sans: 'Poppins', ui-sans-serif, system-ui, -apple-system,
-      BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-      'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans:
+      var(--font-montserrat), 'Montserrat', ui-sans-serif, system-ui,
+      -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+      Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
       'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: var(--font-lora), 'Lora', 'Playfair Display', ui-serif,
-      Georgia, Cambria, 'Times New Roman', Times, serif;
-    
-    /* Light Mode - Clean, Modern, Vibrant */
-    --background: 210 40% 98%; /* Slate 50 - Suave, no blanco puro */
-    --foreground: 222.2 84% 4.9%; /* Slate 950 - Azul muy oscuro */
-    
-    --card: 0 0% 100%; /* Blanco puro para tarjetas */
-    --card-foreground: 222.2 84% 4.9%;
-    
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    
-    /* Primary: Vibrant Royal Blue (Inter/System Blue style) */
-    --primary: 221.2 83.2% 53.3%; /* #2563EB - Blue 600 */
-    --primary-foreground: 210 40% 98%; /* Blanco suave */
-    
-    /* Secondary: Refreshing Teal/Cyan */
-    --secondary: 173.4 80.4% 40%; /* #14b8a6 - Teal 500/600 mix */
-    --secondary-foreground: 210 40% 98%;
-    
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    
-    --accent: 199 89% 48%; /* Sky 500 - Acento complementario */
-    --accent-foreground: 210 40% 98%;
-    
+    --font-serif:
+      var(--font-cormorant-garamond), 'Cormorant Garamond', 'Playfair Display',
+      ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+
+    /* Light Mode - Luxury Feminine Dental Clinic */
+    --background: 15 33% 96%; /* #F6F2F1 - Mármol / fondo blanco roto */
+    --foreground: 12 16% 27%; /* #4E403D - Texto oscuro elegante */
+
+    --card: 20 43% 98%; /* #FAF8F7 - Cards blancas */
+    --card-foreground: 12 16% 27%;
+
+    --popover: 20 43% 98%;
+    --popover-foreground: 12 16% 27%;
+
+    /* Primary: Rosa principal */
+    --primary: 8 35% 55%; /* Rosa más vivo y elegante */
+    --primary-foreground: 12 16% 27%;
+
+    /* Secondary: Dorado suave */
+    --secondary: 42 33% 56%; /* #B89B68 */
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 20 33% 93%; /* #E7D7D3 - Rosa pastel suave */
+    --muted-foreground: 12 9% 45%; /* #7A6C69 - Gris cálido texto */
+
+    --accent: 42 33% 56%; /* #B89B68 - Dorado suave */
+    --accent-foreground: 0 0% 100%;
+
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%; /* Match primary */
-    
-    --radius: 0.75rem; /* Rounder corners for modern feel */
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 15 29% 87%; /* #DCC8C2 - Borde rosa claro */
+    --input: 15 29% 87%;
+    --ring: 42 33% 56%; /* Match accent */
+
+    --radius: 0.75rem; /* 12px */
   }
 
   .dark {
-    /* Dark Mode - Deep, Rich, Glowing */
-    --background: 224 71% 4%; /* Slate 950+ - Casi negro azulado */
-    --foreground: 210 40% 98%;
-    
-    --card: 222.2 47.4% 11.2%; /* Slate 900 - Elevación sutil */
-    --card-foreground: 210 40% 98%;
-    
-    --popover: 222.2 47.4% 11.2%;
-    --popover-foreground: 210 40% 98%;
-    
-    /* Primary: Lighter, Glowing Blue */
-    --primary: 217.2 91.2% 59.8%; /* Blue 500 - Brilla sobre fondo oscuro */
-    --primary-foreground: 222.2 47.4% 11.2%;
-    
-    /* Secondary: Glowing Teal */
-    --secondary: 173 80% 40%;
-    --secondary-foreground: 210 40% 98%;
-    
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    
+    /* Dark Mode - Luxury Dental Dark */
+    --background: 358 32% 6%; /* #1A1717 - Fondo principal oscuro */
+    --foreground: 30 40% 94%; /* #F0E6D2 - Texto cálido claro */
+
+    --card: 356 26% 13%; /* #2D2222 - Tarjetas oscuras */
+    --card-foreground: 30 40% 94%;
+
+    --popover: 356 26% 13%;
+    --popover-foreground: 30 40% 94%;
+
+    /* Primary: Nude oscuro */
+    --primary: 358 26% 46%; /* #8A3B3E - Nude oscuro */
+    --primary-foreground: 30 40% 94%;
+
+    /* Secondary: Dorado elegante */
+    --secondary: 41 39% 48%; /* #B78E3D - Dorado cálido */
+    --secondary-foreground: 358 32% 6%;
+
+    --muted: 356 22% 20%; /* #3B2F2F - Fondo muted */
+    --muted-foreground: 30 20% 75%; /* Texto claro muted */
+
+    --accent: 41 39% 48%; /* #B78E3D - Dorado acento */
+    --accent-foreground: 358 32% 6%;
+
     --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 217.2 91.2% 59.8%;
+    --destructive-foreground: 30 40% 94%;
+
+    --border: 41 39% 48%; /* #B78E3D - Borde dorado */
+    --input: 356 22% 20%;
+    --ring: 41 39% 48%;
+  }
+
+  .dark body {
+    @apply bg-darkBackground;
   }
 }
 
@@ -91,52 +97,43 @@
   h5,
   h6 {
     font-family: var(--font-serif);
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
-    color: hsl(var(--foreground)); /* Mejor legibilidad general */
-  }
-  
-  /* Títulos destacados con color primario opcionalmente */
-  .text-title-primary {
-    color: hsl(var(--primary));
+    letter-spacing: 0.5px;
+    color: hsl(var(--foreground));
   }
 
   h1 {
-    @apply text-4xl md:text-5xl font-bold;
+    @apply text-4xl md:text-5xl font-medium;
   }
 
   h2 {
-    @apply text-3xl md:text-4xl font-bold;
+    @apply text-3xl md:text-4xl font-medium;
   }
 
   h3 {
-    @apply text-2xl md:text-3xl font-semibold;
+    @apply text-2xl md:text-3xl font-medium;
   }
 
   body {
-    @apply bg-background text-foreground;
-    transition: background-color 0.3s, color 0.3s;
+    @apply bg-cream text-foreground;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+    min-height: 100vh;
   }
 }
 
-/* Modern Gradients */
-.bg-vibrant-gradient {
+/* Sombras suaves */
+.shadow-luxury {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* Gradientes */
+.bg-blush-gradient {
   background: linear-gradient(
     135deg,
     hsl(var(--primary)) 0%,
-    hsl(var(--secondary)) 100%
+    hsl(15, 26%, 85%) 100%
   );
-}
-
-.bg-subtle-gradient {
-  background: linear-gradient(
-    135deg,
-    hsl(var(--primary) / 0.1) 0%,
-    hsl(var(--secondary) / 0.1) 100%
-  );
-}
-
-/* Mantener compatibilidad con clases antiguas pero actualizadas */
-.bg-gold-gradient {
-  @apply bg-subtle-gradient;
 }

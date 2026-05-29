@@ -34,17 +34,15 @@ export function TopBar() {
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "bg-white/80 dark:bg-gray-900/80 backdrop-blur-md shadow-md"
+          ? "bg-background/80 backdrop-blur-md shadow-luxury border-b border-border"
           : "bg-transparent"
       }`}
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-14">
           <div className="flex items-center">
-            <Link href="/" className="flex items-center">
-              <span className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-blue-500 bg-clip-text text-transparent">
-                Ortoestetika
-              </span>
+            <Link href="/" className="flex items-center font-serif">
+              <span className="text-2xl font-bold text-primary">Carla Ruiz</span>
             </Link>
           </div>
 
@@ -54,7 +52,7 @@ export function TopBar() {
               <Link
                 key={item.name}
                 href={item.href}
-                className="text-gray-700 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+                className="text-muted-foreground hover:text-primary transition-colors"
               >
                 {item.name}
               </Link>
@@ -64,10 +62,7 @@ export function TopBar() {
               <Button asChild variant="outline" className="rounded-full">
                 <Link href="/login">Iniciar Sesión</Link>
               </Button>
-              <Button
-                asChild
-                className="rounded-full bg-gradient-to-r from-purple-600 to-blue-500 hover:from-purple-700 hover:to-blue-600"
-              >
+              <Button asChild variant="gold" className="rounded-full">
                 <Link href="/precios">Prueba Gratis</Link>
               </Button>
             </div>
@@ -99,7 +94,7 @@ export function TopBar() {
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
-            className="md:hidden bg-white dark:bg-gray-900 shadow-lg"
+            className="md:hidden bg-background shadow-luxury border-b border-border"
           >
             <div className="container mx-auto px-4 py-4">
               <nav className="flex flex-col space-y-4">
@@ -107,16 +102,13 @@ export function TopBar() {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className="text-gray-700 dark:text-gray-200 hover:text-purple-600 dark:hover:text-purple-400 py-2 transition-colors"
+                    className="text-muted-foreground hover:text-primary py-2 transition-colors"
                     onClick={() => setIsOpen(false)}
                   >
                     {item.name}
                   </Link>
                 ))}
-                <Button
-                  asChild
-                  className="rounded-full bg-gradient-to-r from-purple-600 to-blue-500 hover:from-purple-700 hover:to-blue-600 w-full"
-                >
+                <Button asChild variant="gold" className="rounded-full w-full">
                   <Link href="/login" onClick={() => setIsOpen(false)}>
                     Iniciar Sesion
                   </Link>

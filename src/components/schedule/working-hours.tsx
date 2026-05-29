@@ -4,6 +4,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import type { Schedule } from '@/interfaces/schedule/Schedule';
 import type { UpdateScheduleData } from '@/data/schedule/updateSchedule';
 
@@ -148,83 +149,119 @@ export function WorkingHours({
 
   return (
     <div className="space-y-6">
-      {daysOfWeek.map((day) => {
+      {daysOfWeek.map((day, index) => {
         const currentSchedule = workingHours[day.id];
         const isDayWorking = currentSchedule?.is_working_day || false;
         const scheduleExistsInDb = typeof currentSchedule?.id !== 'undefined';
+        const isEven = index % 2 === 0;
 
         return (
-          <div key={day.id} className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor={`${day.id}-toggle`} className="font-medium">
-                {day.label}
-              </Label>
+          <div
+            key={day.id}
+            className={`rounded-lg border p-4 space-y-4 ${isEven ? 'bg-muted/20' : 'bg-background'}`}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <Label htmlFor={`${day.id}-toggle`} className="font-medium">
+                  {day.label}
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Badge variant={isDayWorking ? 'confirmada' : 'cancelada'}>
+                    {isDayWorking ? 'Laborable' : 'No laborable'}
+                  </Badge>
+                  {!scheduleExistsInDb && (
+                    <Badge variant="outline">Sin registro</Badge>
+                  )}
+                </div>
+              </div>
               <Switch
                 id={`${day.id}-toggle`}
                 checked={isDayWorking}
                 onCheckedChange={() => handleToggleDay(day.id)}
-                // El switch se puede operar; handleToggleDay decidirá si la acción es válida.
               />
             </div>
 
-            {isDayWorking && ( // Mostrar inputs solo si el día está marcado como laborable
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-                <div className="space-y-2">
-                  <Label htmlFor={`${day.id}-start`}>Hora de inicio</Label>
-                  <Input
-                    id={`${day.id}-start`}
-                    type="time"
-                    value={currentSchedule?.start_time || ''}
-                    onChange={(e) =>
-                      handleTimeChange(day.id, 'start_time', e.target.value)
-                    }
-                    disabled={!scheduleExistsInDb} // Deshabilitado si no hay ID de BD
-                  />
+            {isDayWorking ? (
+              <div className="space-y-4">
+                <div className="rounded-md border bg-background p-3 space-y-3">
+                  <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Horario
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor={`${day.id}-start`}>Hora de inicio</Label>
+                      <Input
+                        id={`${day.id}-start`}
+                        type="time"
+                        value={currentSchedule?.start_time || ''}
+                        onChange={(e) =>
+                          handleTimeChange(day.id, 'start_time', e.target.value)
+                        }
+                        disabled={!scheduleExistsInDb}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`${day.id}-end`}>Hora de fin</Label>
+                      <Input
+                        id={`${day.id}-end`}
+                        type="time"
+                        value={currentSchedule?.end_time || ''}
+                        onChange={(e) =>
+                          handleTimeChange(day.id, 'end_time', e.target.value)
+                        }
+                        disabled={!scheduleExistsInDb}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`${day.id}-end`}>Hora de fin</Label>
-                  <Input
-                    id={`${day.id}-end`}
-                    type="time"
-                    value={currentSchedule?.end_time || ''}
-                    onChange={(e) =>
-                      handleTimeChange(day.id, 'end_time', e.target.value)
-                    }
-                    disabled={!scheduleExistsInDb}
-                  />
+
+                <div className="rounded-md border bg-background p-3 space-y-3">
+                  <div className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Descanso
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor={`${day.id}-break-start`}>
+                        Inicio de descanso (opcional)
+                      </Label>
+                      <Input
+                        id={`${day.id}-break-start`}
+                        type="time"
+                        value={currentSchedule?.break_start_time || ''}
+                        onChange={(e) =>
+                          handleTimeChange(
+                            day.id,
+                            'break_start_time',
+                            e.target.value
+                          )
+                        }
+                        disabled={!scheduleExistsInDb}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`${day.id}-break-end`}>
+                        Fin de descanso (opcional)
+                      </Label>
+                      <Input
+                        id={`${day.id}-break-end`}
+                        type="time"
+                        value={currentSchedule?.break_end_time || ''}
+                        onChange={(e) =>
+                          handleTimeChange(
+                            day.id,
+                            'break_end_time',
+                            e.target.value
+                          )
+                        }
+                        disabled={!scheduleExistsInDb}
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`${day.id}-break-start`}>
-                    Inicio de descanso (opcional)
-                  </Label>
-                  <Input
-                    id={`${day.id}-break-start`}
-                    type="time"
-                    value={currentSchedule?.break_start_time || ''}
-                    onChange={(e) =>
-                      handleTimeChange(
-                        day.id,
-                        'break_start_time',
-                        e.target.value
-                      )
-                    }
-                    disabled={!scheduleExistsInDb}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`${day.id}-break-end`}>
-                    Fin de descanso (opcional)
-                  </Label>
-                  <Input
-                    id={`${day.id}-break-end`}
-                    type="time"
-                    value={currentSchedule?.break_end_time || ''}
-                    onChange={(e) =>
-                      handleTimeChange(day.id, 'break_end_time', e.target.value)
-                    }
-                    disabled={!scheduleExistsInDb}
-                  />
-                </div>
+              </div>
+            ) : (
+              <div className="text-sm text-muted-foreground">
+                Este día está marcado como no laborable.
               </div>
             )}
           </div>
