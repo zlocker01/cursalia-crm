@@ -65,11 +65,18 @@ export function DashboardLayout({
       id: string;
       created_at?: string;
       start_datetime?: string;
+      end_datetime?: string;
       status?: string;
     }>
   >([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const ownerUserIdRef = useRef<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  const [appointmentsUserId, setAppointmentsUserId] = useState<string | null>(
+    null,
+  );
+  const appointmentsUserIdRef = useRef<string | null>(null);
+  const refreshNotificationsRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -100,6 +107,14 @@ export function DashboardLayout({
   }, []);
 
   useEffect(() => {
+    userIdRef.current = userId;
+  }, [userId]);
+
+  useEffect(() => {
+    appointmentsUserIdRef.current = appointmentsUserId;
+  }, [appointmentsUserId]);
+
+  useEffect(() => {
     let cancelled = false;
     const supabase = createClient();
 
@@ -116,21 +131,52 @@ export function DashboardLayout({
       });
     };
 
-    const loadInitial = async () => {
+    const normalizeStatus = (value?: string) =>
+      (value || '').trim().toLowerCase();
+    const isTerminalStatus = (value?: string) => {
+      const s = normalizeStatus(value);
+      return (
+        s === 'cancelada' ||
+        s === 'completada' ||
+        s === 'finalizada' ||
+        s === 'terminada' ||
+        s === 'completed' ||
+        s === 'done' ||
+        s === 'cancelled'
+      );
+    };
+
+    const isExpired = (endIso?: string) => {
+      if (!endIso) return false;
+      const ms = Date.parse(endIso);
+      if (Number.isNaN(ms)) return false;
+      return ms < Date.now();
+    };
+
+    const loadInitial = async (uid: string) => {
       setNotificationsLoading(true);
       try {
         const res = await fetch(
-          `/api/appointments?landingPageId=${encodeURIComponent(landingId)}`,
+          `/api/appointments?private=1&landingPageId=${encodeURIComponent(landingId)}`,
         );
         const json = await res.json();
+        const ownerUserId =
+          typeof json?.ownerUserId === 'string' ? json.ownerUserId : uid;
+        appointmentsUserIdRef.current = ownerUserId;
+        setAppointmentsUserId(ownerUserId);
         const list = Array.isArray(json?.data) ? json.data : [];
         const mapped = list
           .map((a: any) => ({
             id: String(a.id),
             created_at: a.created_at as string | undefined,
             start_datetime: a.start_datetime as string | undefined,
+            end_datetime: a.end_datetime as string | undefined,
             status: a.status as string | undefined,
           }))
+          .filter(
+            (n: any) =>
+              !isTerminalStatus(n.status) && !isExpired(n.end_datetime),
+          )
           .sort((a: any, b: any) => {
             const am = a.created_at ? Date.parse(a.created_at) : 0;
             const bm = b.created_at ? Date.parse(b.created_at) : 0;
@@ -142,13 +188,15 @@ export function DashboardLayout({
 
         setNotifications(mapped);
 
-        const lastSeenKey = `notif_last_seen_${landingId}`;
+        const lastSeenKey = `notif_last_seen_${uid}`;
         const lastSeen = Number(localStorage.getItem(lastSeenKey) || 0);
         const unread = mapped.filter((n: { created_at?: string }) => {
           const ms = n.created_at ? Date.parse(n.created_at) : 0;
           return ms > lastSeen;
         }).length;
-        setUnreadCount(unread);
+        if (!notificationsOpenRef.current) {
+          setUnreadCount(unread);
+        }
       } catch {
         if (!cancelled) {
           setNotifications([]);
@@ -162,24 +210,31 @@ export function DashboardLayout({
     };
 
     const init = async () => {
-      if (!landingId) return;
+      const { data, error } = await supabase.auth.getUser();
+      const uid = data?.user?.id;
+      if (error || !uid || cancelled) return;
+      setUserId(uid);
+      await loadInitial(uid);
 
-      try {
-        const res = await fetch(
-          `/api/schedule?landingPageId=${encodeURIComponent(landingId)}`,
-        );
-        const json = await res.json();
-        const uid = typeof json?.userId === 'string' ? json.userId : null;
-        if (!uid || cancelled) return;
-        ownerUserIdRef.current = uid;
-      } catch {
-        return;
-      }
+      const subscriptionUserId = appointmentsUserIdRef.current ?? uid;
 
-      await loadInitial();
+      const upsertNotification = (row: any) => {
+        const item = {
+          id: String(row.id),
+          created_at: row.created_at as string | undefined,
+          start_datetime: row.start_datetime as string | undefined,
+          end_datetime: row.end_datetime as string | undefined,
+          status: row.status as string | undefined,
+        };
 
-      const uid = ownerUserIdRef.current;
-      if (!uid || cancelled) return;
+        setNotifications((prev) => {
+          if (isTerminalStatus(item.status) || isExpired(item.end_datetime)) {
+            return prev.filter((p) => p.id !== item.id);
+          }
+          const next = [item, ...prev.filter((p) => p.id !== item.id)];
+          return next.slice(0, 10);
+        });
+      };
 
       const channel = supabase
         .channel(`appointments-notifications-${uid}`)
@@ -189,26 +244,18 @@ export function DashboardLayout({
             event: 'INSERT',
             schema: 'public',
             table: 'appointments',
-            filter: `user_id=eq.${uid}`,
+            filter: `user_id=eq.${subscriptionUserId}`,
           },
           (payload) => {
             if (cancelled) return;
             const row = (payload as any)?.new ?? {};
-            const item = {
-              id: String(row.id),
-              created_at: row.created_at as string | undefined,
-              start_datetime: row.start_datetime as string | undefined,
-              status: row.status as string | undefined,
-            };
+            if (isTerminalStatus(row?.status) || isExpired(row?.end_datetime))
+              return;
+            upsertNotification(row);
 
-            setNotifications((prev) => {
-              const next = [item, ...prev.filter((p) => p.id !== item.id)];
-              return next.slice(0, 10);
-            });
-
-            const lastSeenKey = `notif_last_seen_${landingId}`;
+            const lastSeenKey = `notif_last_seen_${uid}`;
             const lastSeen = Number(localStorage.getItem(lastSeenKey) || 0);
-            const createdMs = item.created_at ? Date.parse(item.created_at) : 0;
+            const createdMs = row?.created_at ? Date.parse(row.created_at) : 0;
             const shouldCountAsUnread =
               createdMs > lastSeen && !notificationsOpenRef.current;
             if (shouldCountAsUnread) {
@@ -222,16 +269,63 @@ export function DashboardLayout({
             ) {
               try {
                 new Notification('Nueva cita agendada', {
-                  body: `Fecha: ${formatDateTime(item.start_datetime)}`,
-                  tag: item.id,
+                  body: `Fecha: ${formatDateTime(row?.start_datetime)}`,
+                  tag: String(row.id),
                 });
               } catch {}
             }
           },
         )
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'appointments',
+            filter: `user_id=eq.${subscriptionUserId}`,
+          },
+          (payload) => {
+            if (cancelled) return;
+            const row = (payload as any)?.new ?? {};
+            if (!row?.id) return;
+            upsertNotification(row);
+          },
+        )
+        .on(
+          'postgres_changes',
+          {
+            event: 'DELETE',
+            schema: 'public',
+            table: 'appointments',
+            filter: `user_id=eq.${subscriptionUserId}`,
+          },
+          (payload) => {
+            if (cancelled) return;
+            const row = (payload as any)?.old ?? {};
+            const id = row?.id ? String(row.id) : null;
+            if (!id) return;
+            setNotifications((prev) => prev.filter((p) => p.id !== id));
+          },
+        )
         .subscribe();
 
+      refreshNotificationsRef.current = () => {
+        const currentUid = userIdRef.current;
+        if (!currentUid) return;
+        void loadInitial(currentUid);
+      };
+
+      const handleVisibility = () => {
+        if (document.visibilityState === 'visible') {
+          refreshNotificationsRef.current?.();
+        }
+      };
+      window.addEventListener('visibilitychange', handleVisibility);
+      window.addEventListener('focus', handleVisibility);
+
       return () => {
+        window.removeEventListener('visibilitychange', handleVisibility);
+        window.removeEventListener('focus', handleVisibility);
         supabase.removeChannel(channel);
       };
     };
@@ -245,7 +339,7 @@ export function DashboardLayout({
       cancelled = true;
       if (cleanup) cleanup();
     };
-  }, [landingId]);
+  }, []);
 
   const requestNotificationsPermission = async () => {
     if (typeof Notification === 'undefined') {
@@ -466,12 +560,11 @@ export function DashboardLayout({
               open={notificationsOpen}
               onOpenChange={(value) => {
                 setNotificationsOpen(value);
-                if (value && landingId) {
+                const uid = userIdRef.current;
+                if (value && uid) {
+                  refreshNotificationsRef.current?.();
                   const now = Date.now();
-                  localStorage.setItem(
-                    `notif_last_seen_${landingId}`,
-                    String(now),
-                  );
+                  localStorage.setItem(`notif_last_seen_${uid}`, String(now));
                   setUnreadCount(0);
                 }
               }}

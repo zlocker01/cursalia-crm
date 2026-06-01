@@ -75,7 +75,11 @@ export function AppointmentForm({
             notFoundMessage="Cliente no encontrado."
             options={clients.map((client) => ({
               value: client.id,
-              label: client.name,
+              label:
+                (typeof client.name === "string" && client.name) ||
+                (typeof client.email === "string" && client.email) ||
+                (typeof client.phone === "string" && client.phone) ||
+                "Sin nombre",
             }))}
             icon={<User className="mr-2 h-4 w-4 opacity-50" />}
           />

@@ -97,10 +97,34 @@ export async function GET(request: NextRequest) {
         );
       }
 
+      let ownerUserId = user.id;
+
+      if (landingPageId) {
+        const { data: userData, error: userRoleError } = await supabaseAdmin
+          .from('users')
+          .select('role')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        const role = userData?.role;
+
+        if (!userRoleError && role && role !== 'admin') {
+          const { data: landing, error: landingError } = await supabaseAdmin
+            .from('landing_pages')
+            .select('user_id')
+            .eq('id', landingPageId)
+            .maybeSingle();
+
+          if (!landingError && landing?.user_id) {
+            ownerUserId = landing.user_id;
+          }
+        }
+      }
+
       const { data: appointments, error } = await supabaseAdmin
         .from('appointments')
         .select('*')
-        .eq('user_id', user.id);
+        .eq('user_id', ownerUserId);
 
       if (error) {
         return NextResponse.json(
@@ -113,7 +137,11 @@ export async function GET(request: NextRequest) {
         );
       }
 
-      return NextResponse.json({ success: true, data: appointments ?? [] });
+      return NextResponse.json({
+        success: true,
+        ownerUserId,
+        data: appointments ?? [],
+      });
     }
 
     // Si el usuario está autenticado y es admin o empleado, devolver todos los datos

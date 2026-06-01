@@ -13,14 +13,37 @@ export const postClient = async (
   const userId = await getUserId();
   const userRole = await getUserRole();
 
-  const { error } = await supabase.from("clients").insert([
-    {
-      ...clientData,
-      user_id: userId,
-      registration_date: new Date().toISOString(),
-      client_source: userRole || "employee",
-    },
-  ]);
+  const insertWithColumnFallback = async (initial: Record<string, unknown>) => {
+    const workingPayload: Record<string, unknown> = { ...initial };
+    let lastError: any = null;
+
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const res = await supabase.from("clients").insert([workingPayload]);
+      if (!res.error) return { error: null };
+
+      lastError = res.error;
+      const message = String(res.error?.message || "");
+      const missingColumnMatch = message.match(/Could not find the '([^']+)' column/i);
+      if (missingColumnMatch?.[1]) {
+        delete workingPayload[missingColumnMatch[1]];
+        continue;
+      }
+      return { error: res.error };
+    }
+
+    return { error: lastError };
+  };
+
+  const payload: Record<string, unknown> = {
+    ...clientData,
+    user_id: userId,
+    registration_date: new Date().toISOString(),
+    client_source: userRole || "employee",
+    is_active: true,
+    status: "active",
+  };
+
+  const { error } = await insertWithColumnFallback(payload);
 
   if (error) {
     console.error("🚀 ~ postClient error:", error.message);

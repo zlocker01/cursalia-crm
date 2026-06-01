@@ -269,23 +269,88 @@ export async function POST(request: NextRequest) {
     // 4. Gestionar Cliente (Buscar o Crear)
     let client: { id: string; name?: string; email?: string; phone?: string };
 
-    // Buscar por email
-    const { data: existingClient, error: existingClientError } = await supabase
-      .from('clients')
-      .select('id, name, email, phone')
-      .eq('email', email)
-      .eq('user_id', ownerUserId)
-      .maybeSingle();
+    const normalizeEmail = (value: unknown) => {
+      const v = typeof value === 'string' ? value.trim().toLowerCase() : '';
+      return v || null;
+    };
 
-    if (existingClientError) {
-      throw new Error(
-        `Error buscando cliente existente: ${existingClientError.message}`,
+    const normalizePhone = (value: unknown) => {
+      if (typeof value !== 'string') return null;
+      const trimmed = value.trim();
+      if (!trimmed) return null;
+      const hasPlus = trimmed.startsWith('+');
+      const digits = trimmed.replace(/\D/g, '');
+      if (!digits) return null;
+      return hasPlus ? `+${digits}` : digits;
+    };
+
+    const normalizedEmail = normalizeEmail(email);
+    const normalizedPhone = normalizePhone(phone);
+
+    const findByEmail = async () => {
+      if (!normalizedEmail) return null;
+      const { data, error } = await supabase
+        .from('clients')
+        .select('id, name, email, phone')
+        .ilike('email', normalizedEmail)
+        .eq('user_id', ownerUserId)
+        .maybeSingle();
+      if (error) {
+        throw new Error(`Error buscando cliente por email: ${error.message}`);
+      }
+      return data ?? null;
+    };
+
+    const findByPhone = async () => {
+      if (!normalizedPhone) return null;
+      const { data, error } = await supabase
+        .from('clients')
+        .select('id, name, email, phone')
+        .eq('phone', normalizedPhone)
+        .eq('user_id', ownerUserId)
+        .maybeSingle();
+      if (error) {
+        throw new Error(`Error buscando cliente por teléfono: ${error.message}`);
+      }
+      return data ?? null;
+    };
+
+    const clientByEmail = await findByEmail();
+    const clientByPhone = await findByPhone();
+
+    if (clientByEmail && clientByPhone && clientByEmail.id !== clientByPhone.id) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            'El email y el teléfono coinciden con pacientes diferentes. Por favor contacta al consultorio para validar tus datos.',
+        },
+        { status: 409 },
       );
     }
 
-    if (existingClient) {
-      client = existingClient;
-      // Opcional: Actualizar teléfono o nombre si cambiaron? Por ahora no para no sobrescribir datos importantes.
+    const matchedClient = clientByEmail ?? clientByPhone;
+    if (matchedClient) {
+      client = matchedClient;
+
+      const updates: Record<string, unknown> = {};
+      if (!matchedClient.email && normalizedEmail) updates.email = normalizedEmail;
+      if (!matchedClient.phone && normalizedPhone) updates.phone = normalizedPhone;
+      if (
+        (!matchedClient.name || matchedClient.name.trim() === '') &&
+        typeof name === 'string' &&
+        name.trim()
+      ) {
+        updates.name = name.trim();
+      }
+
+      if (Object.keys(updates).length > 0) {
+        await supabase
+          .from('clients')
+          .update(updates)
+          .eq('id', matchedClient.id)
+          .eq('user_id', ownerUserId);
+      }
     } else {
       const { data: newClient, error: createClientError } =
         await insertWithColumnFallback<{
@@ -294,13 +359,14 @@ export async function POST(request: NextRequest) {
           email?: string;
           phone?: string;
         }>('clients', {
-          name,
-          email,
-          phone,
+          name: typeof name === 'string' ? name.trim() : name,
+          email: normalizedEmail,
+          phone: normalizedPhone,
           user_id: ownerUserId,
           notes: notes ? `Nota de reserva: ${notes}` : undefined,
           client_source: 'web',
           is_active: true,
+          status: 'active',
         });
 
       if (createClientError || !newClient?.id) {
@@ -332,6 +398,24 @@ export async function POST(request: NextRequest) {
     if (createAppointmentError) {
       throw new Error(`Error creando cita: ${createAppointmentError.message}`);
     }
+
+    try {
+      const { data: currentClient, error: countReadError } = await supabase
+        .from('clients')
+        .select('appoinments')
+        .eq('id', client.id)
+        .eq('user_id', ownerUserId)
+        .maybeSingle();
+
+      if (!countReadError) {
+        const current = Number((currentClient as any)?.appoinments ?? 0);
+        await supabase
+          .from('clients')
+          .update({ appoinments: current + 1 })
+          .eq('id', client.id)
+          .eq('user_id', ownerUserId);
+      }
+    } catch {}
 
     return NextResponse.json({
       success: true,

@@ -33,14 +33,24 @@ export default function ClientsPage() {
   const { toast } = useToast();
 
   // Fetcher function for useSWR
-  const fetcher = (url: string) => fetch(url).then((res) => res.json());
-
   // Fetch data required for the appointment form
-  const { data: clientsData } = useSWR<Client[]>('/api/clients', fetcher);
-  const { data: servicesData } = useSWR<Service[]>('/api/services', fetcher);
+  const { data: clientsData } = useSWR<Client[]>('/api/clients', async (url) => {
+    const res = await fetch(url);
+    const json = await res.json();
+    return Array.isArray(json?.clients) ? json.clients : [];
+  });
+  const { data: servicesData } = useSWR<Service[]>('/api/services', async (url) => {
+    const res = await fetch(url);
+    const json = await res.json();
+    return Array.isArray(json?.services) ? json.services : [];
+  });
   const { data: promotionsData } = useSWR<Promotion[]>(
     '/api/promotions',
-    fetcher
+    async (url) => {
+      const res = await fetch(url);
+      const json = await res.json();
+      return Array.isArray(json?.promotions) ? json.promotions : [];
+    },
   );
 
   const handleCreateClient = async (data: ClientFormValues) => {
