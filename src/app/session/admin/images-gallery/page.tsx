@@ -92,9 +92,11 @@ export default async function ImagesGallery() {
                 </div>
 
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 pointer-events-none">
-                  <h3 className="text-white font-semibold text-lg pointer-events-auto">
-                    {item.title || "Imagen de galería"}
-                  </h3>
+                  {(item.title ?? "").trim() && (
+                    <h3 className="text-white font-semibold text-lg pointer-events-auto">
+                      {(item.title ?? "").trim()}
+                    </h3>
+                  )}
                   {item.description && (
                     <p className="text-gray-200 text-sm mt-1 line-clamp-2 pointer-events-auto">
                       {item.description}

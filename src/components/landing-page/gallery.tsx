@@ -60,6 +60,10 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
+            Galería
+          </h2>
+          {/*
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">
             Nuestra Galería
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
@@ -67,6 +71,7 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
             imagen refleja nuestro compromiso con la salud bucal, la estética y
             la satisfacción de nuestros pacientes.
           </p>
+          */}
         </div>
 
         <Tabs
@@ -120,26 +125,45 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
                                   </Badge>
                                 )}
                               </div>
-                              <CardContent className="p-4">
-                                <h3 className="font-medium">
-                                  {item.title || 'Imagen de galería'}
-                                </h3>
-                                {item.description && (
-                                  <p className="text-sm text-muted-foreground">
-                                    {item.description}
-                                  </p>
-                                )}
-                              </CardContent>
+                              {((item.title ?? '').trim() ||
+                                (item.description ?? '').trim()) && (
+                                <CardContent className="p-4">
+                                  {(item.title ?? '').trim() && (
+                                    <h3 className="font-medium">
+                                      {(item.title ?? '').trim()}
+                                    </h3>
+                                  )}
+                                  {(item.description ?? '').trim() && (
+                                    <p className="text-sm text-muted-foreground">
+                                      {(item.description ?? '').trim()}
+                                    </p>
+                                  )}
+                                </CardContent>
+                              )}
                             </Card>
                           </DialogTrigger>
                           <DialogContent className="max-w-3xl">
-                            <DialogHeader className="text-center">
-                              <DialogTitle>
-                                {item.title || 'Imagen de galería'}
+                            <DialogHeader
+                              className={
+                                (item.title ?? '').trim() ||
+                                (item.description ?? '').trim()
+                                  ? 'text-center'
+                                  : 'sr-only'
+                              }
+                            >
+                              <DialogTitle
+                                className={
+                                  (item.title ?? '').trim()
+                                    ? undefined
+                                    : 'sr-only'
+                                }
+                              >
+                                {(item.title ?? '').trim() ||
+                                  'Imagen de galería'}
                               </DialogTitle>
-                              {item.description && (
+                              {(item.description ?? '').trim() && (
                                 <DialogDescription>
-                                  {item.description}
+                                  {(item.description ?? '').trim()}
                                 </DialogDescription>
                               )}
                             </DialogHeader>

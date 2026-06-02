@@ -42,14 +42,16 @@ export function ProfilePictureUploader({
     reader.readAsDataURL(file);
 
     try {
-      const supabase = await createClient();
-      const filePath = `/user_${userId}/${file.name}`;
+      const supabase = createClient();
+      const cleanName = file.name.replace(/\s+/g, "-").toLowerCase();
+      const filePath = `user_${userId}/${Date.now()}-${cleanName}`;
 
       const { data, error } = await supabase.storage
         .from("avatars")
         .upload(filePath, file, {
           cacheControl: "3600",
           upsert: true,
+          contentType: file.type,
         });
 
       if (error) {

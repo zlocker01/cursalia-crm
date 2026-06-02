@@ -159,12 +159,12 @@ export default function Services({ landingId }: { landingId: string }) {
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
-            Nuestros Servicios
+            Servicios
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            Ofrecemos una amplia gama de servicios de estética para realzar tu
-            belleza natural. Todos nuestros tratamientos son realizados por
-            profesionales certificados.
+            La Dra. Carla Ruiz ofrece odontología integral y estética dental
+            con tratamientos personalizados para cuidar tu salud bucal y
+            realzar tu sonrisa.
           </p>
         </div>
 
