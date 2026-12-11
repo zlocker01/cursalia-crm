@@ -1,5 +1,5 @@
 export interface ChatbotRule {
-  id: string;
+  id: number;
   trigger: string;
   response: string;
 }

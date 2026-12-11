@@ -79,7 +79,7 @@ export function ChatbotContext() {
       toast({
         title: "Contexto guardado",
         description:
-          "El chatbot responderá usando la información proporcionada.",
+          "El asistente respondera usando la informacion proporcionada.",
         variant: "success",
       });
     } catch (error) {

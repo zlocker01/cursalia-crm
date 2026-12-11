@@ -2,7 +2,12 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+// Seccion inactiva: contexto, reglas y preview (no montar para no ejecutar sus scripts)
+// import { ChatbotContext } from '@/components/chatbot/chatbot-context';
+// import { ChatbotLogic } from '@/components/chatbot/chatbot-logic';
+// import { ChatbotPreview } from '@/components/chatbot/chatbot-preview';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -11,65 +16,354 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+// Seccion inactiva: tabs de contexto, reglas y preview
+// import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
-import { Power, PowerOff } from 'lucide-react';
+import type { ChatbotRuntimeState } from '@/interfaces/chatbot/ChatbotRuntime';
+import {
+  Loader2,
+  Power,
+  PowerOff,
+  QrCode,
+  RefreshCcw,
+  Smartphone,
+} from 'lucide-react';
+
+const STATUS_LABELS: Record<ChatbotRuntimeState['status'], string> = {
+  stopped: 'Apagado',
+  starting: 'Iniciando',
+  waiting_qr: 'Esperando QR',
+  connected: 'Conectado',
+  error: 'Con error',
+};
+
+const STATUS_BADGE_VARIANTS: Record<
+  ChatbotRuntimeState['status'],
+  'secondary' | 'default' | 'destructive' | 'outline'
+> = {
+  stopped: 'outline',
+  starting: 'secondary',
+  waiting_qr: 'secondary',
+  connected: 'default',
+  error: 'destructive',
+};
 
 export default function ChatbotPage() {
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState('context');
-  const [qrVisible, setQrVisible] = useState(false);
-  const [chatbotEnabled, setChatbotEnabled] = useState(false);
+  const [runtime, setRuntime] = useState<ChatbotRuntimeState | null>(null);
+  const [isLoadingRuntime, setIsLoadingRuntime] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const loadRuntimeStatus = useCallback(
+    async (showErrorToast = false) => {
+      try {
+        const response = await fetch('/api/chatbot/runtime', {
+          cache: 'no-store',
+        });
+
+        if (!response.ok) {
+          throw new Error('No se pudo obtener el estado del asistente.');
+        }
+
+        const data: ChatbotRuntimeState = await response.json();
+        setRuntime(data);
+      } catch (error) {
+        if (showErrorToast) {
+          toast({
+            title: 'Error',
+            description: 'No se pudo consultar el estado del asistente.',
+            variant: 'destructive',
+          });
+        }
+      } finally {
+        setIsLoadingRuntime(false);
+      }
+    },
+    [toast],
+  );
+
+  useEffect(() => {
+    void loadRuntimeStatus();
+
+    const intervalId = window.setInterval(() => {
+      void loadRuntimeStatus();
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [loadRuntimeStatus]);
+
+  const handleStart = async () => {
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/chatbot/runtime', {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        throw new Error('No se pudo iniciar el asistente.');
+      }
+
+      const data: ChatbotRuntimeState = await response.json();
+      setRuntime(data);
+      toast({
+        title: 'Asistente iniciado',
+        description:
+          data.status === 'connected'
+            ? 'WhatsApp ya esta conectado.'
+            : 'Escanea el QR desde WhatsApp para vincular el bot.',
+        variant: 'success',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'No se pudo iniciar el asistente.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleStop = async () => {
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch('/api/chatbot/runtime', {
+        method: 'DELETE',
+      });
+
+      if (!response.ok) {
+        throw new Error('No se pudo apagar el asistente.');
+      }
+
+      const data: ChatbotRuntimeState = await response.json();
+      setRuntime(data);
+      toast({
+        title: 'Asistente apagado',
+        description: 'La sesion activa del bot se ha detenido.',
+        variant: 'success',
+      });
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'No se pudo apagar el asistente.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const primaryAction = useMemo(() => {
+    const isEnabled = runtime?.enabled;
+
+    if (isEnabled) {
+      return {
+        label: 'Apagar asistente',
+        icon: PowerOff,
+        onClick: handleStop,
+        variant: 'outline' as const,
+      };
+    }
+
+    return {
+      label: 'Encender asistente',
+      icon: Power,
+      onClick: handleStart,
+      variant: 'default' as const,
+    };
+  }, [handleStart, handleStop, runtime?.enabled]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-          Configuración del Chatbot
+        <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+          Configuración del asistente de WhatsApp
         </h1>
         <p className="text-muted-foreground">
-          El Chatbot toma el contexto de la seccion del Editor de Landing Page
+          BuilderBot con Baileys integrado al CRM. El flujo usa el contexto y
+          las reglas guardadas en la app para responder en tiempo real.
         </p>
       </div>
 
-      <div className="gap-4">
-        <div className="order-1 lg:order-2">
-          <Card className="h-full">
+      <Card>
+        <CardHeader className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="space-y-2">
+            <CardTitle className="flex items-center gap-3 text-xl">
+              Estado del bot
+              <Badge
+                variant={
+                  runtime
+                    ? STATUS_BADGE_VARIANTS[runtime.status]
+                    : STATUS_BADGE_VARIANTS.stopped
+                }
+              >
+                {runtime ? STATUS_LABELS[runtime.status] : 'Cargando'}
+              </Badge>
+            </CardTitle>
+            <CardDescription>
+              Enciende el bot, escanea el QR y deja que el flujo de bienvenida
+              conviva con el resto del CRM.
+            </CardDescription>
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              variant="outline"
+              onClick={() => void loadRuntimeStatus(true)}
+              disabled={isLoadingRuntime || isSubmitting}
+            >
+              <RefreshCcw className="mr-2 h-4 w-4" />
+              Actualizar
+            </Button>
+            <Button
+              variant={primaryAction.variant}
+              onClick={() => void primaryAction.onClick()}
+              disabled={isLoadingRuntime || isSubmitting}
+            >
+              {isSubmitting ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <primaryAction.icon className="mr-2 h-4 w-4" />
+              )}
+              {primaryAction.label}
+            </Button>
+          </div>
+        </CardHeader>
+
+        <CardContent className="grid gap-6 lg:grid-cols-[1.3fr_0.9fr]">
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-lg border p-4">
+                <p className="text-sm text-muted-foreground">Estado actual</p>
+                <p className="mt-2 font-medium">
+                  {runtime ? STATUS_LABELS[runtime.status] : 'Cargando...'}
+                </p>
+              </div>
+
+              <div className="rounded-lg border p-4">
+                <p className="text-sm text-muted-foreground">
+                  Telefono vinculado
+                </p>
+                <p className="mt-2 font-medium">
+                  {runtime?.hostPhone || 'Aun no vinculado'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-lg border p-4">
+              <p className="text-sm font-medium">Indicaciones</p>
+              <div className="mt-3 space-y-2 text-sm text-muted-foreground">
+                {(runtime?.instructions?.length ?? 0) > 0 ? (
+                  runtime?.instructions.map((instruction) => (
+                    <p key={instruction}>{instruction}</p>
+                  ))
+                ) : (
+                  <p>
+                    Al encender el bot apareceran aqui las instrucciones para
+                    completar la vinculacion o diagnosticar errores.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {runtime?.lastError && (
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+                {runtime.lastError}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-lg border bg-muted/20 p-4">
+            <div className="mb-4 flex items-center gap-2">
+              {runtime?.status === 'connected' ? (
+                <Smartphone className="h-5 w-5 text-primary" />
+              ) : (
+                <QrCode className="h-5 w-5 text-primary" />
+              )}
+              <p className="font-medium">
+                {runtime?.status === 'connected'
+                  ? 'Sesion conectada'
+                  : 'Codigo QR de vinculacion'}
+              </p>
+            </div>
+
+            {runtime?.qrDataUrl ? (
+              <div className="overflow-hidden rounded-xl border bg-white p-4">
+                <img
+                  src={runtime.qrDataUrl}
+                  alt="QR del asistente de WhatsApp"
+                  className="mx-auto h-auto w-full max-w-[280px]"
+                />
+              </div>
+            ) : (
+              <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-dashed bg-background px-6 text-center text-sm text-muted-foreground">
+                {runtime?.status === 'connected'
+                  ? 'El bot ya esta conectado y listo para responder.'
+                  : 'Cuando el bot genere un QR, se mostrara aqui para escanearlo desde WhatsApp.'}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Seccion inactiva: contexto, reglas y preview.
+          Comentado para que no aparezca ni se ejecuten sus scripts. */}
+      {/*
+      <Tabs defaultValue="context" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="context">Contexto</TabsTrigger>
+          <TabsTrigger value="rules">Reglas</TabsTrigger>
+          <TabsTrigger value="preview">Preview</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="context">
+          <Card>
             <CardHeader>
-              <CardTitle>Vista Previa y QR</CardTitle>
+              <CardTitle>Contexto del negocio</CardTitle>
               <CardDescription>
-                Previsualiza tu chatbot y escanea el código QR en WhatsApp para
-                instalarlo
+                Esta informacion alimenta el flujo de bienvenida y las
+                respuestas contextuales del bot.
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col items-center gap-4">
-              <Button
-                variant={chatbotEnabled ? 'default' : 'outline'}
-                onClick={() => setChatbotEnabled(!chatbotEnabled)}
-                className="w-full"
-              >
-                {chatbotEnabled ? (
-                  <Power className="mr-2 h-4 w-4" />
-                ) : (
-                  <PowerOff className="mr-2 h-4 w-4" />
-                )}
-                {chatbotEnabled ? 'Apagar Chatbot' : 'Encender Chatbot'}
-              </Button>
-              {/* Mostrar QR */}
-              <div className="flex flex-col items-center gap-4">
-                <div className="border rounded-lg p-4 inline-block bg-white">
-                  <img
-                    src="/placeholder.svg?height=200&width=200&text=QR+Code"
-                    alt="QR Code"
-                    width={200}
-                    height={200}
-                  />
-                </div>
-              </div>
+            <CardContent>
+              <ChatbotContext />
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </TabsContent>
+
+        <TabsContent value="rules">
+          <Card>
+            <CardHeader>
+              <CardTitle>Reglas dinamicas</CardTitle>
+              <CardDescription>
+                Añade respuestas simples por palabra clave. El runtime las lee
+                desde Supabase para responder sin rehacer el flujo.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChatbotLogic />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="preview">
+          <Card>
+            <CardHeader>
+              <CardTitle>Preview local</CardTitle>
+              <CardDescription>
+                Simula la conversacion base para revisar el tono del flujo de
+                bienvenida antes de usar WhatsApp.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ChatbotPreview />
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+      */}
     </div>
   );
 }

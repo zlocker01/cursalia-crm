@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import Link from 'next/link';
 import {
   Card,
   CardContent,
@@ -7,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Calendar, Users } from 'lucide-react';
+import { Bot, Calendar, Users } from 'lucide-react';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { MetricsOverviewChart } from '@/components/dashboard/metrics-overview-chart';
 import { RevenueChart } from '@/components/dashboard/revenue-chart';
@@ -834,6 +835,29 @@ export default async function DashboardPage() {
           icon={<Calendar className="h-4 w-4 text-muted-foreground" />}
         />
       </div>
+
+      <Card className="border-primary/20 bg-primary/5">
+        <CardHeader>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <Bot className="h-5 w-5 text-primary" />
+                Asistente de WhatsApp
+              </CardTitle>
+              <CardDescription>
+                Configura el flujo de bienvenida, el QR y las respuestas del asistente
+                integrado al CRM.
+              </CardDescription>
+            </div>
+            <Link
+              href="/session/admin/chatbot"
+              className="inline-flex items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+            >
+              Abrir asistente
+            </Link>
+          </div>
+        </CardHeader>
+      </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div>

@@ -1,9 +1,9 @@
 export const dynamic = 'force-dynamic';
 
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
-import { getChatbotRules } from "@/data/chatbot/getChatbotRules";
-import { updateChatbotRule } from "@/data/chatbot/updateChatbotRule";
+import type { NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
+import { getChatbotRules } from '@/data/chatbot/getChatbotRules';
+import { updateChatbotRule } from '@/data/chatbot/updateChatbotRule';
 
 export async function GET() {
   const rules = await getChatbotRules();
@@ -12,12 +12,12 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   const data = await request.json();
-  const error = await updateChatbotRule(data);
-  if (error) {
+  const result = await updateChatbotRule(data);
+  if (result.error) {
     return NextResponse.json(
-      { error: "No se pudo crear la regla." },
+      { error: 'No se pudo crear la regla.' },
       { status: 500 },
     );
   }
-  return NextResponse.json(data);
+  return NextResponse.json(result.data);
 }

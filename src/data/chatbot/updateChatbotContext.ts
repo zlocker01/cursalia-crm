@@ -8,6 +8,10 @@ export const updateChatbotContext = async (
   const supabase = await createClient();
   const userId = await getUserId();
 
+  if (!userId) {
+    return "Usuario no autenticado";
+  }
+
   const mappedValues = {
     business_name: values.businessName,
     business_type: values.businessType,
@@ -20,8 +24,7 @@ export const updateChatbotContext = async (
 
   const { error: updateError } = await supabase
     .from("chatbot_context")
-    .update(mappedValues)
-    .eq("user_id", userId);
+    .upsert(mappedValues, { onConflict: "user_id" });
 
   if (updateError) {
     console.error("🚀 ~ updateChatbotContext error:", updateError.message);

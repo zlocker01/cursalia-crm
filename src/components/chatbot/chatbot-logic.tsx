@@ -94,7 +94,7 @@ export function ChatbotLogic() {
     }
   };
 
-  const handleDeleteRule = async (id: string) => {
+  const handleDeleteRule = async (id: number) => {
     try {
       const res = await fetch(`/api/chatbot/rules/${id}`, {
         method: "DELETE",
@@ -147,10 +147,10 @@ export function ChatbotLogic() {
             name="response"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Respuesta del Chatbot</FormLabel>
+                <FormLabel>Respuesta del Asistente</FormLabel>
                 <FormControl>
                   <Textarea
-                    placeholder="Respuesta que dará el chatbot cuando detecte la palabra clave"
+                    placeholder="Respuesta que dara el asistente cuando detecte la palabra clave"
                     className="min-h-[100px]"
                     {...field}
                   />

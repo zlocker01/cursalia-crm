@@ -402,6 +402,11 @@ export function DashboardLayout({
       icon: IdCardLanyard,
     },
     {
+      title: 'Asistente',
+      href: '/session/admin/chatbot',
+      icon: MessageSquare,
+    },
+    {
       title: 'Perfil',
       href: '/session/admin/profile',
       icon: User,

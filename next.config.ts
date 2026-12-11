@@ -35,8 +35,15 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  // Removed "standalone" output that was causing the build error
-  serverExternalPackages: ['@supabase/ssr'],
+  // Keep heavy Node-only libraries out of the Next server bundle.
+  serverExternalPackages: [
+    '@supabase/ssr',
+    '@builderbot/bot',
+    '@builderbot/provider-baileys',
+    '@ffmpeg-installer/ffmpeg',
+    '@ffmpeg-installer/win32-x64',
+    'fluent-ffmpeg',
+  ],
 };
 
 export default nextConfig;
