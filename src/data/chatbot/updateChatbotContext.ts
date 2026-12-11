@@ -1,6 +1,6 @@
-import { createClient } from "@/utils/supabase/server";
-import { getUserId } from "@/data/getUserIdServer";
-import type { ChatbotContext } from "@/interfaces/chatbot/ChatbotContext";
+import { createClient } from '@/utils/supabase/server';
+import { getUserId } from '@/data/getUserIdServer';
+import type { ChatbotContext } from '@/interfaces/chatbot/ChatbotContext';
 
 export const updateChatbotContext = async (
   values: ChatbotContext,
@@ -9,7 +9,7 @@ export const updateChatbotContext = async (
   const userId = await getUserId();
 
   if (!userId) {
-    return "Usuario no autenticado";
+    return 'Usuario no autenticado';
   }
 
   const mappedValues = {
@@ -23,11 +23,11 @@ export const updateChatbotContext = async (
   };
 
   const { error: updateError } = await supabase
-    .from("chatbot_context")
-    .upsert(mappedValues, { onConflict: "user_id" });
+    .from('chatbot_context')
+    .upsert(mappedValues, { onConflict: 'user_id' });
 
   if (updateError) {
-    console.error("🚀 ~ updateChatbotContext error:", updateError.message);
+    console.error('🚀 ~ updateChatbotContext error:', updateError.message);
     return updateError.message;
   }
 
