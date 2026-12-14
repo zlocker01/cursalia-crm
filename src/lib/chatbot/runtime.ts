@@ -2,12 +2,13 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
 import { getChatbotRuntimeConfigByUserId } from '@/data/chatbot/getChatbotRuntimeConfigByUserId';
-import type { ChatbotContext } from '@/interfaces/chatbot/ChatbotContext';
+import { CLINIC_NAME, CLINIC_SHORT_NAME } from '@/lib/brand';
 import type {
-  ChatbotRuntimeConfiguration,
+  ChatbotBusinessData,
+  ChatbotOutgoingMessage,
   ChatbotRuntimeState,
+  ChatbotWorkingHour,
 } from '@/interfaces/chatbot/ChatbotRuntime';
-import type { ChatbotRule } from '@/interfaces/chatbot/ChatbotRule';
 
 const BOT_RUNTIME_DIR = path.join(process.cwd(), '.whatsapp-bot', 'runtime');
 const BOT_INSTANCE_NAME = '.whatsapp-bot/runtime/dentista-crm';
@@ -42,7 +43,7 @@ type FlowMethods = {
     get: <T>(key: string) => T | undefined;
     update: (payload: Record<string, unknown>) => Promise<void>;
   };
-  flowDynamic: (messages: string[]) => Promise<void>;
+  flowDynamic: (messages: ChatbotOutgoingMessage[]) => Promise<void>;
   endFlow: (message?: string) => void | Promise<void>;
   globalState: FlowGlobalState;
 };
@@ -97,7 +98,7 @@ const loadBuilderBotDependencies =
       createProvider:
         botModule.createProvider as BuilderBotDependencies['createProvider'],
       BaileysProvider:
-        providerModule.BaileysProvider as BuilderBotDependencies['BaileysProvider'],
+        providerModule.BaileysProvider as unknown as BuilderBotDependencies['BaileysProvider'],
     };
   };
 
@@ -153,19 +154,26 @@ const INITIAL_STATE: ChatbotRuntimeState = {
   lastEventAt: null,
 };
 
+// URL base para enlaces que se comparten por WhatsApp (agendado, etc.).
+const APP_BASE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
+).replace(/\/+$/, '');
+
 const GREETING_KEYWORDS = [
   'hola',
   'buenas',
   'buenos dias',
-  'buen día',
   'buen dia',
   'hey',
+  'saludos',
+];
+const MENU_KEYWORDS = [
   'menu',
-  'menú',
   'inicio',
   'empezar',
+  'opciones',
   'ayuda',
-  'info',
+  'volver',
 ];
 
 const SCHEDULE_KEYWORDS = [
@@ -208,6 +216,18 @@ const FAQ_KEYWORDS = [
   'precio',
   'precios',
 ];
+const PROMOTIONS_KEYWORDS = [
+  'promo',
+  'promos',
+  'promocion',
+  'promociones',
+  'descuento',
+  'descuentos',
+  'oferta',
+  'ofertas',
+  'paquete',
+  'paquetes',
+];
 
 const normalizeText = (value: string | undefined): string =>
   (value ?? '')
@@ -222,123 +242,325 @@ const includesAnyKeyword = (message: string, keywords: string[]) =>
 const compactText = (value: string | undefined): string =>
   (value ?? '').replace(/\s+/g, ' ').trim();
 
-const splitList = (value: string | undefined): string[] =>
-  (value ?? '')
-    .split(/[\n,;]+/)
-    .map((item) => compactText(item))
-    .filter(Boolean);
-
-const takeServicesSummary = (context: ChatbotContext | null): string | null => {
-  const services = splitList(context?.services).slice(0, 4);
-  return services.length ? services.join(', ') : null;
-};
-
-const buildWelcomeMessages = (
-  config: ChatbotRuntimeConfiguration,
-  contactName?: string,
-): string[] => {
-  const businessName =
-    compactText(config.context?.businessName) || 'la clinica';
-  const businessType =
-    compactText(config.context?.businessType) || 'nuestro equipo';
-  const firstName = compactText(contactName).split(' ')[0];
-  const servicesSummary = takeServicesSummary(config.context);
-  const messages = [
-    `Hola${firstName ? ` ${firstName}` : ''}, soy el asistente virtual de ${businessName}.`,
-    `Te ayudo con informacion sobre ${businessType}, horarios, servicios y primer contacto para agendar.`,
-    servicesSummary ? `Servicios destacados: ${servicesSummary}.` : '',
-    'Cuéntame que necesitas y te respondo al momento.',
-  ];
-
-  return messages.filter(Boolean);
-};
-
-const buildServicesMessage = (context: ChatbotContext | null): string[] => {
-  const servicesSummary = takeServicesSummary(context);
-
-  if (!servicesSummary) {
-    return [
-      'Aun no tengo un listado de servicios configurado en el CRM.',
-      'Si quieres, escribe el tratamiento que buscas y te doy una respuesta mas precisa.',
-    ];
-  }
-
-  return [
-    `Estos son algunos de los servicios disponibles: ${servicesSummary}.`,
-    'Si quieres continuar, dime el servicio que te interesa y te orientamos con el siguiente paso.',
-  ];
-};
-
-const buildScheduleMessage = (context: ChatbotContext | null): string[] => {
-  const openingHours = compactText(context?.openingHours);
-
-  if (!openingHours) {
-    return [
-      'Todavia no tengo un horario configurado en el sistema.',
-      'Puedo ayudarte si me dejas tu consulta o el servicio que buscas.',
-    ];
-  }
-
-  return [`Nuestro horario de atencion es: ${openingHours}.`];
-};
-
-const buildContactMessage = (context: ChatbotContext | null): string[] => {
-  const contactInfo = compactText(context?.contactInfo);
-
-  if (!contactInfo) {
-    return [
-      'Aun no tengo informacion de contacto cargada en el CRM.',
-      'Escribe tu consulta y un miembro del equipo podra seguir desde la app.',
-    ];
-  }
-
-  return [`Puedes contactarnos o ubicarnos aqui: ${contactInfo}.`];
-};
-
-const buildAppointmentMessage = (context: ChatbotContext | null): string[] => {
-  const servicesSummary = takeServicesSummary(context);
-  const openingHours = compactText(context?.openingHours);
-
-  return [
-    'Perfecto, te ayudo a dar el primer paso para tu cita.',
-    servicesSummary
-      ? `Puedes indicarme el servicio que te interesa. Ejemplos: ${servicesSummary}.`
-      : 'Indícame el servicio o tratamiento que te interesa.',
-    openingHours ? `Horario disponible de referencia: ${openingHours}.` : '',
-  ].filter(Boolean);
-};
-
-const buildFaqMessage = (context: ChatbotContext | null): string[] => {
-  const faq = compactText(context?.faq);
-
-  if (!faq) {
-    return [
-      'Puedo ayudarte con dudas frecuentes sobre servicios, horarios y contacto.',
-      'Escribe tu pregunta y te respondo con la informacion disponible.',
-    ];
-  }
-
-  return [faq];
-};
-
-const buildFallbackMessage = (
-  config: ChatbotRuntimeConfiguration,
-): string[] => [
-  `No encontre una respuesta exacta para eso en ${compactText(config.context?.businessName) || 'el sistema'}.`,
-  'Puedo ayudarte con servicios, horarios, ubicacion, contacto o el primer paso para agendar.',
+const DAY_ORDER = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
 ];
 
-const matchRule = (
-  rules: ChatbotRule[],
-  normalizedMessage: string,
-): ChatbotRule | null => {
-  const exactMatch = rules.find(
-    (rule) =>
-      Boolean(normalizeText(rule.trigger)) &&
-      includesAnyKeyword(normalizedMessage, [normalizeText(rule.trigger)]),
+const DAY_LABELS: Record<string, string> = {
+  monday: 'Lunes',
+  tuesday: 'Martes',
+  wednesday: 'Miercoles',
+  thursday: 'Jueves',
+  friday: 'Viernes',
+  saturday: 'Sabado',
+  sunday: 'Domingo',
+};
+
+const formatTime = (value: string | null): string =>
+  value ? value.slice(0, 5) : '';
+
+const sortWorkingHours = (hours: ChatbotWorkingHour[]): ChatbotWorkingHour[] =>
+  [...hours].sort(
+    (a, b) => DAY_ORDER.indexOf(a.dayOfWeek) - DAY_ORDER.indexOf(b.dayOfWeek),
   );
 
-  return exactMatch ?? null;
+// Construye una linea por cada dia laborable con su rango de horas.
+const buildScheduleLines = (business: ChatbotBusinessData): string[] =>
+  sortWorkingHours(business.workingHours)
+    .filter((hour) => hour.isWorkingDay && hour.startTime && hour.endTime)
+    .map((hour) => {
+      const label = DAY_LABELS[hour.dayOfWeek] ?? hour.dayOfWeek;
+      const time = `${formatTime(hour.startTime)} a ${formatTime(hour.endTime)}`;
+      const breakTime =
+        hour.breakStartTime && hour.breakEndTime
+          ? ` (descanso ${formatTime(hour.breakStartTime)} a ${formatTime(hour.breakEndTime)})`
+          : '';
+      return `${label}: ${time}${breakTime}`;
+    });
+
+// Sugerencia que se agrega al final de cada respuesta para volver al menu.
+const MENU_HINT = 'Escribe *menú* para ver las opciones o un número del *1 al 8* para elegir una.';
+
+type MenuOption =
+  | 'info'
+  | 'schedule'
+  | 'appointment'
+  | 'faq'
+  | 'promos'
+  | 'services'
+  | 'contact'
+  | 'advisor';
+
+// Mapa numero -> opcion (menú principal).
+const MENU_OPTION_BY_NUMBER: Record<string, MenuOption> = {
+  '1': 'info',
+  '2': 'schedule',
+  '3': 'appointment',
+  '4': 'faq',
+  '5': 'promos',
+  '6': 'services',
+  '7': 'contact',
+  '8': 'advisor',
+};
+
+// Mapa palabra clave -> opcion (para quien prefiere escribir en vez de numerar).
+const MENU_OPTION_KEYWORDS: { option: MenuOption; keywords: string[] }[] = [
+  { option: 'advisor', keywords: ['asesor', 'hablar con alguien', 'hablar con una persona'] },
+  {
+    option: 'info',
+    keywords: [
+      'informacion',
+      'info',
+      'conocer',
+      'sobre',
+      'nosotros',
+      'clinica',
+      'acerca',
+      'quienes',
+    ],
+  },
+  { option: 'schedule', keywords: SCHEDULE_KEYWORDS },
+  { option: 'appointment', keywords: APPOINTMENT_KEYWORDS },
+  { option: 'faq', keywords: FAQ_KEYWORDS },
+  { option: 'promos', keywords: PROMOTIONS_KEYWORDS },
+  { option: 'services', keywords: SERVICES_KEYWORDS },
+  { option: 'contact', keywords: CONTACT_KEYWORDS },
+];
+
+// Resuelve la opcion elegida por el cliente, ya sea por numero ("1") o por
+// palabra clave ("horario"). Devuelve null si no coincide con ninguna opcion.
+const resolveMenuOption = (normalizedMessage: string): MenuOption | null => {
+  const digits = normalizedMessage.replace(/\D+/g, '');
+  const hasLetters = /[a-z]/.test(normalizedMessage);
+
+  if (!hasLetters && digits.length === 1 && MENU_OPTION_BY_NUMBER[digits]) {
+    return MENU_OPTION_BY_NUMBER[digits];
+  }
+
+  const matched = MENU_OPTION_KEYWORDS.find(({ keywords }) =>
+    includesAnyKeyword(normalizedMessage, keywords),
+  );
+
+  return matched?.option ?? null;
+};
+
+const buildMenuMessage = (): string =>
+  [
+    `🦷 *${CLINIC_NAME}*`,
+    '',
+    '¡Hola! Soy el asistente virtual de la clínica. 😊',
+    'Elige una opción escribiendo su *número*:',
+    '',
+    '1️⃣ Conoce la clínica',
+    '2️⃣ Horarios de atención 🕐',
+    '3️⃣ Agendar una cita 📅',
+    '4️⃣ Preguntas frecuentes ❓',
+    '5️⃣ Promociones 🎁',
+    '6️⃣ Servicios 🦷',
+    '7️⃣ Ubicación y contacto 📍',
+    '8️⃣ Hablar con un asesor',
+    '',
+    MENU_HINT,
+  ].join('\n');
+
+// Bienvenida: enviamos la imagen principal (hero) y despues el menú de opciones.
+const buildWelcomeMessages = (
+  business: ChatbotBusinessData,
+): ChatbotOutgoingMessage[] => {
+  const messages: ChatbotOutgoingMessage[] = [];
+
+  if (business.heroImage) {
+    messages.push({ media: business.heroImage });
+  }
+
+  messages.push(buildMenuMessage());
+
+  return messages;
+};
+
+// Opcion 1: informacion de la clínica (about_sections) + imagenes de galeria.
+const buildInfoMessages = (
+  business: ChatbotBusinessData,
+): ChatbotOutgoingMessage[] => {
+  const messages: ChatbotOutgoingMessage[] = [
+    `ℹ️ *Sobre ${CLINIC_SHORT_NAME}*`,
+  ];
+  const about = business.about;
+
+  if (about?.description) {
+    messages.push(
+      about.title
+        ? `*${compactText(about.title)}*\n${compactText(about.description)}`
+        : compactText(about.description),
+    );
+  } else {
+    messages.push('Pronto agregaremos mas informacion sobre la clinica.');
+  }
+
+  business.galleryImages
+    .slice(0, 3)
+    .forEach((image) => messages.push({ media: image }));
+
+  messages.push(MENU_HINT);
+
+  return messages;
+};
+
+// Opcion 2: horarios de atencion (working_hours).
+const buildScheduleMessage = (
+  business: ChatbotBusinessData,
+): ChatbotOutgoingMessage[] => {
+  const lines = buildScheduleLines(business);
+
+  if (!lines.length) {
+    return ['🕐 Todavia no tengo un horario configurado.', MENU_HINT];
+  }
+
+  return ['🕐 *Horarios de atención*', ...lines, MENU_HINT];
+};
+
+// Opcion 3: agendar cita, redirigiendo al flujo de citas de la app.
+const buildAppointmentMessage = (): ChatbotOutgoingMessage[] => {
+  const url = `${APP_BASE_URL}/citas`;
+
+  const lines = [
+    '📅 *Agenda tu cita*',
+    `Abre el formulario para registrar tu cita: ${url}\nSelecciona un servicio o promoción, consulta las fechas y horarios disponibles y completa tus datos para confirmar la reserva.`,
+    `La Ley Federal de Protección de Datos Personales en Posesión de los Particulares protege tus datos personales. Consulta nuestro aviso de privacidad completo aquí: ${APP_BASE_URL}/politica-de-uso-y-privacidad`,
+    'Si necesitas comunicarte con un asesor, escribe *8*.',
+    MENU_HINT,
+  ];
+  return [lines.join('\n\n')];
+};
+
+// Opcion 4: preguntas frecuentes (faq_items).
+const buildFaqMessage = (
+  business: ChatbotBusinessData,
+): ChatbotOutgoingMessage[] => {
+  if (!business.faqs.length) {
+    return ['❓ Todavia no tengo preguntas frecuentes cargadas.', MENU_HINT];
+  }
+
+  return [
+    '❓ *Preguntas frecuentes*',
+    ...business.faqs
+      .slice(0, 6)
+      .map(
+        (faq) => `• *${compactText(faq.question)}*\n${compactText(faq.answer)}`,
+      ),
+    MENU_HINT,
+  ];
+};
+
+// Opciones 5 y 6: una ficha de WhatsApp por promoción o servicio.
+const buildCatalogMessage = (
+  business: ChatbotBusinessData,
+  section: 'promotions' | 'services',
+): ChatbotOutgoingMessage[] => {
+  const items = business[section];
+  const promos = section === 'promotions';
+  if (!items.length) {
+    const empty = promos ? 'Por ahora no hay promociones activas.' : 'Por ahora no hay servicios publicados.';
+    return [`${empty}\n\n${MENU_HINT}`];
+  }
+
+  return items.map((item, index) => {
+    const body = [
+      `*${compactText(item.title)}*`,
+      compactText(item.description),
+      item.price != null && `Precio: $${item.price}`,
+      'discountPrice' in item && item.discountPrice != null && `Precio promocional: $${item.discountPrice}`,
+      item.durationMinutes != null && `Duración: ${item.durationMinutes} min`,
+      item.targetAudience && `Dirigido a: ${item.targetAudience}`,
+      'validUntil' in item && item.validUntil && `Válida hasta: ${item.validUntil}`,
+      index === items.length - 1 && `\n${MENU_HINT}`,
+    ].filter(Boolean).join('\n');
+
+    return item.image ? { body, media: item.image } : { body };
+  });
+};
+
+// Opcion 7: ubicacion y contacto (contact_sections).
+const buildContactMessage = (
+  business: ChatbotBusinessData,
+): ChatbotOutgoingMessage[] => {
+  const contact = business.contact;
+  const lines = [
+    contact?.address ? `📍 Dirección: ${contact.address}` : '',
+    contact?.phone ? `📞 Teléfono: ${contact.phone}` : '',
+    contact?.email ? `✉️ Correo: ${contact.email}` : '',
+    contact?.instagram ? `📸 Instagram: ${contact.instagram}` : '',
+    contact?.facebook ? `👍 Facebook: ${contact.facebook}` : '',
+  ].filter(Boolean);
+
+  if (!lines.length) {
+    return ['📍 Todavia no tengo informacion de contacto cargada.', MENU_HINT];
+  }
+
+  return ['📍 *Ubicación y contacto*', ...lines, MENU_HINT];
+};
+
+// Intenta responder directamente si el mensaje coincide con alguna pregunta
+// frecuente (comparando palabras significativas de la pregunta).
+const findFaqAnswer = (
+  business: ChatbotBusinessData,
+  normalizedMessage: string,
+): string | null => {
+  const faq = business.faqs.find((entry) =>
+    normalizeText(entry.question)
+      .split(/\s+/)
+      .filter((token) => token.length >= 5)
+      .some((token) => normalizedMessage.includes(token)),
+  );
+
+  return faq ? compactText(faq.answer) : null;
+};
+
+const buildFallbackMessage = (): ChatbotOutgoingMessage[] => [
+  '🤔 No encontré una respuesta exacta para eso.',
+  MENU_HINT,
+];
+
+// Devuelve los mensajes correspondientes a la opcion elegida.
+const buildOptionMessages = (
+  business: ChatbotBusinessData,
+  option: MenuOption,
+): ChatbotOutgoingMessage[] => {
+  switch (option) {
+    case 'info':
+      return buildInfoMessages(business);
+    case 'schedule':
+      return buildScheduleMessage(business);
+    case 'appointment':
+      return buildAppointmentMessage();
+    case 'faq':
+      return buildFaqMessage(business);
+    case 'promos':
+      return buildCatalogMessage(business, 'promotions');
+    case 'services':
+      return buildCatalogMessage(business, 'services');
+    case 'contact':
+      return buildContactMessage(business);
+    case 'advisor': {
+      const phone = business.contact?.phone?.trim();
+      const email = business.contact?.email?.trim();
+      const channels = [
+        phone && `Llama al *${phone}*.`,
+        email && `Escribe a ${email}.`,
+      ].filter(Boolean);
+      return [[
+        '¿Necesitas atención personal?',
+        channels.length ? channels.join('\n') : 'Por ahora no hay un teléfono ni un correo de asesoría publicado. Escribe *7* para consultar los demás datos de contacto.',
+        MENU_HINT,
+      ].join('\n\n')];
+    }
+  }
 };
 
 class ChatbotRuntimeService {
@@ -521,51 +743,40 @@ class ChatbotRuntimeService {
         }
 
         const config = await getChatbotRuntimeConfigByUserId(ownerUserId);
+        const business = config.business;
         const normalizedMessage = normalizeText(ctx.body);
         const hasWelcomed = methods.state.get<boolean>('hasWelcomed');
-        const matchedRule = matchRule(config.rules, normalizedMessage);
 
+        // Primer contacto, saludo o peticion de menú: mostramos la bienvenida
+        // (con imagen) y el menú de opciones numeradas.
         if (
           !hasWelcomed ||
           !normalizedMessage ||
-          includesAnyKeyword(normalizedMessage, GREETING_KEYWORDS)
+          includesAnyKeyword(normalizedMessage, GREETING_KEYWORDS) ||
+          includesAnyKeyword(normalizedMessage, MENU_KEYWORDS)
         ) {
           await methods.state.update({ hasWelcomed: true });
-          await methods.flowDynamic(buildWelcomeMessages(config, ctx.name));
+          await methods.flowDynamic(buildWelcomeMessages(business));
           return;
         }
 
-        if (matchedRule) {
-          await methods.flowDynamic([matchedRule.response]);
+        // El cliente eligio una opcion (por número o palabra clave).
+        const option = resolveMenuOption(normalizedMessage);
+
+        if (option) {
+          await methods.flowDynamic(buildOptionMessages(business, option));
           return;
         }
 
-        if (includesAnyKeyword(normalizedMessage, SCHEDULE_KEYWORDS)) {
-          await methods.flowDynamic(buildScheduleMessage(config.context));
+        // Respuesta directa si el mensaje coincide con una pregunta frecuente.
+        const faqAnswer = findFaqAnswer(business, normalizedMessage);
+
+        if (faqAnswer) {
+          await methods.flowDynamic([faqAnswer, MENU_HINT]);
           return;
         }
 
-        if (includesAnyKeyword(normalizedMessage, SERVICES_KEYWORDS)) {
-          await methods.flowDynamic(buildServicesMessage(config.context));
-          return;
-        }
-
-        if (includesAnyKeyword(normalizedMessage, APPOINTMENT_KEYWORDS)) {
-          await methods.flowDynamic(buildAppointmentMessage(config.context));
-          return;
-        }
-
-        if (includesAnyKeyword(normalizedMessage, CONTACT_KEYWORDS)) {
-          await methods.flowDynamic(buildContactMessage(config.context));
-          return;
-        }
-
-        if (includesAnyKeyword(normalizedMessage, FAQ_KEYWORDS)) {
-          await methods.flowDynamic(buildFaqMessage(config.context));
-          return;
-        }
-
-        await methods.flowDynamic(buildFallbackMessage(config));
+        await methods.flowDynamic(buildFallbackMessage());
       });
   }
 

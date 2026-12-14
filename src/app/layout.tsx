@@ -4,6 +4,7 @@ import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme/theme-provider';
 import { Cormorant_Garamond, Montserrat } from 'next/font/google';
 import { cn } from '@/lib/utils';
+import { CLINIC_NAME } from '@/lib/brand';
 
 const montserrat = Montserrat({
   weight: ['300', '400', '500', '600', '700'],
@@ -20,7 +21,7 @@ const cormorantGaramond = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: 'Carla Ruiz - Odontología Integral y Estética',
+  title: CLINIC_NAME,
   description: 'Servicios odontológicos profesionales',
   manifest: '/manifest.json',
   icons: {
