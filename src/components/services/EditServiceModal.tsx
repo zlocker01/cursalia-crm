@@ -72,7 +72,7 @@ export function EditServiceModal({
       description: service?.description || '',
       price: service?.price || 0,
       duration_minutes: service?.duration_minutes || 30,
-      category: service?.category || 'Barbería',
+      category: service?.category || serviceCategories[0],
       sessions_count: service?.sessions_count || 1,
       target_audience:
         (service?.target_audience as 'Niños' | 'Adultos' | 'Para todos') ||
@@ -87,7 +87,7 @@ export function EditServiceModal({
       description: service.description || '',
       price: service.price,
       duration_minutes: service.duration_minutes || 30,
-      category: service.category || 'Barbería',
+      category: service.category || serviceCategories[0],
       sessions_count: service.sessions_count || 1,
       target_audience:
         (service.target_audience as 'Niños' | 'Adultos' | 'Para todos') ||

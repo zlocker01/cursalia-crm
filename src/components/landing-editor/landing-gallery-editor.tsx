@@ -15,6 +15,7 @@ import React from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { galleryFormSchema } from "@/interfaces/landing";
+import { defaultCategory } from "@/lib/categories";
 import type {
   GalleryFormData,
   GalleryItem,
@@ -59,7 +60,7 @@ export function LandingGalleryEditor({
       title: "Nuevo Título de Galería",
       description: "Nueva Descripción de Galería",
       image: "",
-      category: "General",
+      category: defaultCategory,
       is_before_after: false,
     };
     append(newItem);

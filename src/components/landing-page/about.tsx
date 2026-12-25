@@ -11,7 +11,7 @@ export default function About({ data }: { data: AboutSection }) {
           <div className="space-y-6">
             <h2 className="text-2xl font-bold">{data.title}</h2>
             <p className="text-muted-foreground">{data.description}</p>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {/* <div className="bg-muted/50 p-4 rounded-lg text-center">
                 <h4 className="text-4xl font-bold text-primary">+5000</h4>
                 <p className="text-sm text-muted-foreground">
@@ -28,13 +28,19 @@ export default function About({ data }: { data: AboutSection }) {
               <div className="bg-muted/50 p-4 rounded-lg text-center">
                 <h4 className="text-4xl font-bold text-primary">+10</h4>
                 <p className="text-sm text-muted-foreground">
-                  Servicios especializados
+                  Talleres especializados cada mes
                 </p>
               </div>
               <div className="bg-muted/50 p-4 rounded-lg text-center">
-                <h4 className="text-4xl font-bold text-primary">8</h4>
+                <h4 className="text-4xl font-bold text-primary">+10</h4>
                 <p className="text-sm text-muted-foreground">
-                  Años de experiencia
+                  Años de docencia gastronómica
+                </p>
+              </div>
+              <div className="bg-muted/50 p-4 rounded-lg text-center">
+                <h4 className="text-4xl font-bold text-primary">+15</h4>
+                <p className="text-sm text-muted-foreground">
+                  Años en experiencia de cocina
                 </p>
               </div>
             </div>

@@ -1,16 +1,7 @@
 import { z } from 'zod';
+import { categories } from '@/lib/categories';
 
-export const serviceCategories = [
-  'Prevención y cuidado',
-  'Estética dental',
-  'Ortodoncia',
-  'Rehabilitación y restauración dental',
-  'Endodoncia',
-  'Periodoncia (encías)',
-  'Odontopediatría',
-  'Cirugía dental',
-  'Urgencias dentales',
-] as const;
+export const serviceCategories = categories;
 
 export const promotionItemSchema = z.object({
   id: z.string().optional(),

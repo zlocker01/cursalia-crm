@@ -50,7 +50,13 @@ export function LandingHeroTextEditor({
         }
 
         const heroData = responseData.data;
-        reset(heroData);
+        reset({
+          id: heroData.id,
+          user_id: heroData.user_id,
+          title: heroData.title ?? "",
+          subtitle: heroData.subtitle ?? "",
+          text: heroData.text ?? "",
+        });
       } catch (error) {
         console.error("Error al obtener la sección hero:", error);
         toast({
@@ -84,9 +90,9 @@ export function LandingHeroTextEditor({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: data.id, // Añadir el ID del registro
-          title: data.title,
-          subtitle: data.subtitle,
-          text: data.text,
+          title: data.title ?? "",
+          subtitle: data.subtitle ?? "",
+          text: data.text ?? "",
           landing_page_id: landing_id, // Asegurar que se envía el landing_page_id
           user_id: data.user_id, // Incluir el user_id si está disponible en data
         }),
@@ -99,7 +105,7 @@ export function LandingHeroTextEditor({
       await response.json();
 
       (["title", "subtitle", "text"] as const).forEach((field) =>
-        onChange(field, data[field]),
+        onChange(field, data[field] ?? ""),
       );
 
       toast({

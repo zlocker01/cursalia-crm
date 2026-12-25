@@ -68,7 +68,7 @@ export function AddServiceModal({
       sessions_count: 1,
       target_audience: 'Para todos',
       image: '',
-      category: 'Prevención y cuidado',
+      category: serviceCategories[0],
       landing_page_id: landingId,
     },
   });
@@ -196,7 +196,7 @@ export function AddServiceModal({
         sessions_count: 1,
         target_audience: 'Para todos',
         image: '',
-        category: 'Prevención y cuidado',
+        category: serviceCategories[0],
         landing_page_id: landingId,
       });
 

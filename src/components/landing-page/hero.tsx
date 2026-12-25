@@ -15,12 +15,18 @@ export default function Hero({ data }: { data: HeroSection }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="space-y-6 text-center lg:text-left">
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-medium tracking-tight">
-              <span className="block text-white">{data.title}</span>
-              <span className="block mt-2 text-white/70">{data.subtitle}</span>
+              {data.title && (
+                <span className="block text-white">{data.title}</span>
+              )}
+              {data.subtitle && (
+                <span className="block mt-2 text-white/70">{data.subtitle}</span>
+              )}
             </h1>
-            <p className="text-lg md:text-xl text-white/80 max-w-xl mx-auto lg:mx-0">
-              {data.text}
-            </p>
+            {data.text && (
+              <p className="text-lg md:text-xl text-white/80 max-w-xl mx-auto lg:mx-0">
+                {data.text}
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
               <Button
                 size="lg"
@@ -41,8 +47,8 @@ export default function Hero({ data }: { data: HeroSection }) {
           </div>
           <div className="relative w-full h-[340px] sm:h-[420px] md:h-[420px] lg:h-[540px] rounded-2xl overflow-hidden ">
             <img
-              src={data.image}
-              alt={data.title}
+              src={data.image || '/placeholder.svg'}
+              alt={data.title || 'Imagen principal'}
               className="w-full h-full object-cover"
             />
           </div>

@@ -19,19 +19,7 @@ import { galleryItemFormSchema } from "@/schemas/gallerySchemas/galleryItemSchem
 import type { GalleryFormData } from "@/interfaces/galleryItems/GalleryFormData";
 import type { GalleryItem } from "@/interfaces/galleryItems/GalleryItem";
 import { useEffect, useState } from "react";
-
-const categories: Category[] = [
-  "Ortodoncia",
-  "Endodoncia",
-  "Periodoncia",
-  "Odontopediatría",
-  "Implantes",
-  "Estética Dental",
-  "Blanqueamiento",
-  "Cirugía",
-  "Prótesis",
-  "General",
-];
+import { categories } from "@/lib/categories";
 
 interface EditGalleryItemModalProps {
   item: GalleryItem;

@@ -1,19 +1,22 @@
 import { z } from "zod";
 
+const optionalHeroText = (max: number, message: string) =>
+  z.string().max(max, message).nullable().optional();
+
 export const heroSchema = z.object({
   id: z.string().optional(),
-  title: z
-    .string()
-    .min(1, "El título es requerido")
-    .max(100, "El título no puede exceder los 100 caracteres"),
-  subtitle: z
-    .string()
-    .min(1, "El subtítulo es requerido")
-    .max(200, "El subtítulo no puede exceder los 200 caracteres"),
-  text: z
-    .string()
-    .min(1, "El texto descriptivo es requerido")
-    .max(500, "El texto descriptivo no puede exceder los 500 caracteres"),
+  title: optionalHeroText(
+    100,
+    "El título no puede exceder los 100 caracteres",
+  ),
+  subtitle: optionalHeroText(
+    200,
+    "El subtítulo no puede exceder los 200 caracteres",
+  ),
+  text: optionalHeroText(
+    500,
+    "El texto descriptivo no puede exceder los 500 caracteres",
+  ),
   user_id: z.string().optional(),
 });
 

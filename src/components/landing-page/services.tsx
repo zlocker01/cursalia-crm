@@ -20,91 +20,66 @@ import {
 } from '@/components/ui/carousel';
 import { Button } from '@/components/ui/button';
 import {
-  Scissors,
-  Sparkles,
-  Droplet,
-  Brush,
-  CalendarPlus,
-  Clock,
-  Loader2,
   AlertCircle,
-  EyeClosed,
-  Layers,
-  Users,
+  Beer,
+  CakeSlice,
+  CalendarPlus,
+  Candy,
+  ChefHat,
+  ClipboardList,
+  Clock,
+  Coffee,
+  CookingPot,
+  Croissant,
+  FlaskConical,
+  Globe,
+  ListChecks,
+  Loader2,
+  Martini,
+  Salad,
   ShieldCheck,
-  Activity,
-  Baby,
-  HeartPulse,
-  Siren,
-  Stethoscope,
-  Smile,
+  Soup,
+  Utensils,
+  Wine,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Badge } from '../ui/badge';
 import type { Service } from '@/interfaces/services/Service';
+import { categories } from '@/lib/categories';
+import type { Category } from '@/lib/categories';
 
-const ToothIcon = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M7 2c-2.76 0-5 2.24-5 5 0 2.2 1.5 4.08 3.5 4.74.5 1.76.5 4.26.5 6.26 0 2.2 1.8 4 4 4s2-.5 2-2c0-1 1-1 1 0s-.2 2 2 2 2.2-1.8 2.2-4c0-2 0-4.5.5-6.26C19.5 11.08 21 9.2 21 7c0-2.76-2.24-5-5-5-1.5 0-2.83.67-3.79 1.73-.24.26-.6.26-.84 0C10.43 2.67 9.1 2 7.6 2h-.6z" />
-  </svg>
-);
+const categoryIcons: Record<Category, LucideIcon> = {
+  'Técnicas culinarias y cocina básica': ChefHat,
+  'Cocina de vanguardia y molecular': FlaskConical,
+  'Cocina saludable y dietas especiales': Salad,
+  'Cocina mexicana': CookingPot,
+  'Cocina europea': Utensils,
+  'Cocina asiática': Soup,
+  'Cocina de Medio Oriente y otras regiones': Globe,
+  'Panadería artesanal': Croissant,
+  'Pastelería y repostería': CakeSlice,
+  'Chocolatería y confitería': Candy,
+  'Coctelería y mixología': Martini,
+  'Sommelier y enología': Wine,
+  'Barismo y café de especialidad': Coffee,
+  'Cerveza artesanal y destilados': Beer,
+  'Administración de restaurantes': ClipboardList,
+  'Diseño de menús y operaciones': ListChecks,
+  'Seguridad e higiene alimentaria': ShieldCheck,
+};
 
-const serviceCategories = [
+const serviceCategories: Array<{
+  id: string;
+  label: string;
+  Icon?: LucideIcon;
+}> = [
   { id: 'all', label: 'Todos' },
-  { 
-    id: 'Prevención y cuidado', 
-    label: 'Prevención', 
-    icon: <ShieldCheck className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Estética dental', 
-    label: 'Estética', 
-    icon: <Sparkles className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Ortodoncia', 
-    label: 'Ortodoncia', 
-    icon: <Smile className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Rehabilitación y restauración dental', 
-    label: 'Rehabilitación', 
-    icon: <Stethoscope className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Endodoncia', 
-    label: 'Endodoncia', 
-    icon: <Activity className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Periodoncia (encías)', 
-    label: 'Periodoncia', 
-    icon: <HeartPulse className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Odontopediatría', 
-    label: 'Odontopediatría', 
-    icon: <Baby className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Cirugía dental', 
-    label: 'Cirugía', 
-    icon: <Scissors className="h-4 w-4" /> 
-  },
-  { 
-    id: 'Urgencias dentales', 
-    label: 'Urgencias', 
-    icon: <Siren className="h-4 w-4" /> 
-  },
+  ...categories.map((category) => ({
+    id: category,
+    label: category,
+    Icon: categoryIcons[category],
+  })),
 ];
 
 const fetcher = (url: string) =>
@@ -175,15 +150,15 @@ export default function Services({ landingId }: { landingId: string }) {
           className="w-full"
         >
           <div className="flex justify-center mb-28 md:mb-14">
-            <TabsList className="grid grid-cols-3 sm:grid-cols-6 gap-2 w-full max-w-3xl">
+            <TabsList className="grid h-auto grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 w-full max-w-5xl">
               {serviceCategories.map((cat) => (
                 <TabsTrigger
                   key={cat.id}
                   value={cat.id}
-                  className="flex flex-col items-center justify-center py-2 px-1 text-xs sm:text-sm"
+                  className="flex flex-col items-center justify-center gap-1 py-3 px-2 h-auto min-h-16 text-xs sm:text-sm whitespace-normal text-center leading-tight"
                 >
-                  {cat.icon}
-                  <span className="mt-1">{cat.label}</span>
+                  {cat.Icon && <cat.Icon className="h-4 w-4 shrink-0" />}
+                  <span>{cat.label}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

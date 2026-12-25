@@ -21,20 +21,6 @@ import {
 } from '@/components/ui/carousel';
 import type { GalleryItem } from '@/interfaces/galleryItems/GalleryItem';
 
-const categories = [
-  { id: 'all', label: 'Todos' },
-  { id: 'orthodontics', label: 'Ortodoncia' },
-  { id: 'endodontics', label: 'Endodoncia' },
-  { id: 'periodontics', label: 'Periodoncia' },
-  { id: 'pediatric', label: 'Odontopediatría' },
-  { id: 'implants', label: 'Implantes' },
-  { id: 'esthetic', label: 'Estética Dental' },
-  { id: 'whitening', label: 'Blanqueamiento' },
-  { id: 'surgery', label: 'Cirugía' },
-  { id: 'prosthesis', label: 'Prótesis' },
-  { id: 'general', label: 'General' },
-];
-
 export default function Gallery({ data }: { data: GalleryItem[] }) {
   const [category, setCategory] = useState('all');
   const [selectedImage, setSelectedImage] = useState<number | null>(null);

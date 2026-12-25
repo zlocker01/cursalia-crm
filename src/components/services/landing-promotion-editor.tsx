@@ -16,6 +16,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   landingPromotionEditorFormSchema,
   PromotionItemData,
+  serviceCategories,
   type LandingPromotionEditorFormData,
 } from '@/schemas/promotionSchemas/promotionSchema';
 import {
@@ -73,7 +74,7 @@ export default function LandingPromotionEditor({
       title: 'Nueva Promoción',
       description: 'Descripción de la nueva promoción',
       image: '',
-      category: 'Prevención y cuidado', // Default category
+      category: serviceCategories[0], // Default category
       price: 0,
       discount_price: 0,
       valid_until: new Date().toISOString().split('T')[0], // Today's date

@@ -98,7 +98,7 @@ export function AddPromotionModal({
           price: 0,
           discount_price: 0,
           duration_minutes: 30,
-          category: 'Prevención y cuidado', // Default category
+          category: serviceCategories[0], // Default category
           sessions_count: 1,
           target_audience: 'Para todos',
           valid_until: new Date().toISOString(),
@@ -270,7 +270,7 @@ export function AddPromotionModal({
         price: 0,
         discount_price: 0,
         duration_minutes: 30,
-        category: 'Endodoncia',
+        category: serviceCategories[0],
         valid_until: new Date().toISOString(),
         image: '',
       });
@@ -310,7 +310,7 @@ export function AddPromotionModal({
         price: 0,
         discount_price: 0,
         duration_minutes: 30,
-        category: 'Prevención y cuidado',
+        category: serviceCategories[0],
         valid_until: new Date().toISOString(),
         sessions_count: 1,
         target_audience: 'Para todos',

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categories } from "@/lib/categories";
 
 const galleryItemSchema = z.object({
   title: z
@@ -13,7 +14,7 @@ const galleryItemSchema = z.object({
     .string()
     .min(1, "La imagen es requerida")
     .url("La imagen debe ser una URL válida"),
-  category: z.enum(["Ortodoncia", "Endodoncia", "Periodoncia", "Odontopediatría", "Implantes", "Estética Dental", "Blanqueamiento", "Cirugía", "Prótesis", "General"], {
+  category: z.enum(categories, {
     errorMap: () => ({ message: "Categoría inválida" }),
   }),
 });

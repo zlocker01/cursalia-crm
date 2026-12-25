@@ -18,23 +18,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/components/ui/use-toast';
-import type { Category } from '@/interfaces/landingPages/Category';
 import { Loader2, Upload } from 'lucide-react';
 import { galleryItemFormSchema } from '@/schemas/gallerySchemas/galleryItemSchema';
 import type { GalleryFormData } from '@/interfaces/galleryItems/GalleryFormData';
-
-const categories: Category[] = [
-  'Ortodoncia',
-  'Endodoncia',
-  'Periodoncia',
-  'Odontopediatría',
-  'Implantes',
-  'Estética Dental',
-  'Blanqueamiento',
-  'Cirugía',
-  'Prótesis',
-  'General',
-];
+import { categories } from '@/lib/categories';
 
 export default function AddGalleryItemModal({
   landingId,
