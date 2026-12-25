@@ -45,28 +45,14 @@ import {
 import type {
   InventoryItem,
   InventoryItemStatus,
-  InventoryItemType,
 } from '@/interfaces/inventory/InventoryItem';
-
-type InventoryFormState = {
-  id?: number;
-  name: string;
-  category: string;
-  item_type: InventoryItemType | '';
-  quantity: number;
-  unit: string;
-  minimum_stock: number;
-  expiration_date: string;
-  location: string;
-  status: InventoryItemStatus | '';
-};
 
 const inventorySchema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio'),
   category: z.string().min(1, 'La categoría es obligatoria'),
   item_type: z.enum(['consumable', 'instrument', 'equipment', 'medication'], {
     message: 'Selecciona un tipo de producto válido',
-  }),
+  }).or(z.literal('')),
   quantity: z
     .number()
     .min(0, 'La cantidad no puede ser negativa')
@@ -84,8 +70,18 @@ const inventorySchema = z.object({
     {
       message: 'Selecciona un estado válido',
     }
-  ),
-});
+  ).or(z.literal('')),
+})
+  .refine((data) => data.item_type !== '', {
+    path: ['item_type'],
+    message: 'Selecciona un tipo de producto válido',
+  })
+  .refine((data) => data.status !== '', {
+    path: ['status'],
+    message: 'Selecciona un estado válido',
+  });
+
+type InventoryFormState = z.infer<typeof inventorySchema> & { id?: number };
 
 export default function InventoryPage() {
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -207,7 +203,7 @@ export default function InventoryPage() {
           title: 'Error al guardar producto',
           description:
             json.error ||
-            (form.id
+            (values.id
               ? 'No se pudo actualizar el producto.'
               : 'No se pudo crear el producto.'),
           variant: 'destructive',

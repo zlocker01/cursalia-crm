@@ -115,7 +115,7 @@ variant="secondary"
                   >
                     <Link href="#booking" className="flex items-center gap-2">
                       <CalendarClock className="h-4 w-4" />
-                      Agendar cita
+                      Agendar clase
                     </Link>
                   </Button>
                 </CardFooter>

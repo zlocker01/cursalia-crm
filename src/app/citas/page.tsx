@@ -21,7 +21,7 @@ export default async function CitasPage() {
       <main className="flex-grow pt-24">
         <div className="container mx-auto px-4 my-6 -mb-10 flex justify-center">
           <img
-            src="/landing-page/logo.png"
+            src="/landing-page/logo.webp"
             alt="Logo Clínica"
             className="h-36 w-auto object-contain"
           />

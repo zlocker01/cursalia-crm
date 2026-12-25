@@ -1,5 +1,0 @@
-[2026-06-09T20:28:43.716Z] Connection update: connecting
-[2026-06-09T20:28:44.653Z] Connection update: close
-[2026-06-09T20:28:44.653Z] Connection closed. Status: 405, Reason: Connection Failure
-[2026-06-09T20:28:44.653Z] Critical error, stopping reconnection attempts
-[2026-06-09T20:29:14.227Z] Iniciando limpieza de recursos...

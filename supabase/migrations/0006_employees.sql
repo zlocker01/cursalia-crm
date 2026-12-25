@@ -2,6 +2,9 @@
 -- MIGRACIÓN 0006: Empleados
 -- =============================================
 
+-- Asegurar resolución de uuid_generate_v4() (schema extensions) al aplicar en remoto
+SET search_path TO "$user", public, extensions;
+
 -- =============================================
 -- TABLA: employees
 -- =============================================

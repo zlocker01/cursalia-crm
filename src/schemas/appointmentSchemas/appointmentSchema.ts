@@ -1,7 +1,7 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export const appointmentSchema = z.object({
-  client_id: z.string().min(1, "El cliente es requerido"),
+  client_id: z.string().optional().nullable(),
   service_id: z
     .number()
     .nullable()
@@ -9,22 +9,20 @@ export const appointmentSchema = z.object({
   promotion_id: z
     .number()
     .nullable()
-    .transform((val) => (val === undefined ? null : val)),
-  start_datetime: z.string().refine((val) => !isNaN(Date.parse(val)), {
-    message: "La fecha de inicio debe ser una fecha válida",
-  }),
-  end_datetime: z
-    .string()
-    .refine((val) => !val || !isNaN(Date.parse(val)), {
-      message: "La fecha de fin debe ser una fecha válida",
-    })
+    .transform((val) => (val === undefined ? null : val))
     .optional(),
+  start_datetime: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: 'La fecha de inicio debe ser una fecha válida',
+  }),
+  end_datetime: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: 'La fecha de fin debe ser una fecha válida',
+  }),
   status: z.string().optional(),
-  notes: z
-    .string()
-    .max(500, "Las notas no pueden tener más de 500 caracteres")
-    .optional()
-    .or(z.literal("")),
+  // Campos de recurrencia (no se guardan en BD directamente, se procesan en la API)
+  is_recurring: z.boolean().optional(),
+  recurring_days: z.array(z.number()).optional(), // 0 = Domingo, 1 = Lunes, ...
+  recurring_end_date: z.string().optional().nullable(),
+  applyTo: z.enum(['single', 'future', 'series']).optional(),
 });
 
 export type AppointmentFormValues = z.infer<typeof appointmentSchema>;

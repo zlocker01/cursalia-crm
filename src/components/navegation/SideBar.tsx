@@ -134,7 +134,7 @@ export const SideBar = () => {
 
       <button
         onClick={toggleMenu}
-        className="fixed bottom-6 left-6 z-50 flex md:hidden bg-gold hover:bg-gold/90 text-white p-3 rounded-full shadow-luxury transition-all duration-300 transform hover:scale-105"
+        className="fixed bottom-6 left-6 z-50 flex md:hidden bg-gold hover:bg-gold/90 text-primary-foreground p-3 rounded-full shadow-luxury transition-all duration-300 transform hover:scale-105"
         aria-label="Toggle Sidebar"
       >
         {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}

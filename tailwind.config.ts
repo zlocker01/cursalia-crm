@@ -27,23 +27,25 @@ const config = {
           'linear-gradient(135deg, hsl(var(--primary) / 0.4) 0%, hsl(var(--secondary) / 0.15) 100%)',
       },
       colors: {
-        // Modo claro
-        blush: '#C9A7A1',
-        blushLight: '#E7D7D3',
-        nude: '#D8B8B2',
-        gold: '#B89B68',
-        cream: '#F6F2F1',
-        text: '#4E403D',
-        mutedText: '#7A6C69',
-        
-        // Modo oscuro
-        darkBackground: '#1A1717',
-        darkCard: '#2D2222',
-        darkNude: '#8A3B3E',
-        darkGold: '#B78E3D',
-        darkText: '#F0E6D2',
-        darkMuted: '#3B2F2F',
-        darkBeige: '#A1998A',
+        // Modo claro (neutro)
+        blush: '#D9D9D9',
+        blushLight: '#EDEDED',
+        nude: '#CFCFCF',
+        gold: '#FFBD59',
+        goldHover: '#F5AE3F',
+        goldAccent: '#B8791E',
+        cream: '#F2F2F2',
+        text: '#1F1F1F',
+        mutedText: '#666666',
+
+        // Modo oscuro (negro neutro)
+        darkBackground: '#0F0F0F',
+        darkCard: '#1C1C1C',
+        darkNude: '#2A2A2A',
+        darkGold: '#FFBD59',
+        darkText: '#EBEBEB',
+        darkMuted: '#262626',
+        darkBeige: '#A0A0A0',
         
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

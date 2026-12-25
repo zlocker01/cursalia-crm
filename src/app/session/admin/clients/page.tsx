@@ -23,7 +23,6 @@ import type { ClientFormValues } from '@/schemas/clientSchemas/clientSchema';
 import useSWR, { mutate } from 'swr';
 import type { Client } from '@/interfaces/client/Client';
 import type { Service } from '@/interfaces/services/Service';
-import type { Promotion } from '@/interfaces/promotions/Promotion';
 
 export default function ClientsPage() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,26 +31,12 @@ export default function ClientsPage() {
   const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  // Fetcher function for useSWR
   // Fetch data required for the appointment form
-  const { data: clientsData } = useSWR<Client[]>('/api/clients', async (url) => {
-    const res = await fetch(url);
-    const json = await res.json();
-    return Array.isArray(json?.clients) ? json.clients : [];
-  });
-  const { data: servicesData } = useSWR<Service[]>('/api/services', async (url) => {
+  const { data: servicesData } = useSWR<Service[]>('/api/services', async (url: string) => {
     const res = await fetch(url);
     const json = await res.json();
     return Array.isArray(json?.services) ? json.services : [];
   });
-  const { data: promotionsData } = useSWR<Promotion[]>(
-    '/api/promotions',
-    async (url) => {
-      const res = await fetch(url);
-      const json = await res.json();
-      return Array.isArray(json?.promotions) ? json.promotions : [];
-    },
-  );
 
   const handleCreateClient = async (data: ClientFormValues) => {
     const res = await fetch('/api/clients', {
@@ -209,9 +194,7 @@ export default function ClientsPage() {
           open={isAppointmentDialogOpen}
           onOpenChange={setIsAppointmentDialogOpen}
           onSubmit={handleAppointmentSubmit}
-          clients={clientsData || []}
           services={servicesData || []}
-          promotions={promotionsData || []}
           // Pasamos un objeto appointment parcial con el cliente ya seleccionado
           appointment={{ client_id: selectedClient.id } as any}
         />

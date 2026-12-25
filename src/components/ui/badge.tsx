@@ -20,7 +20,7 @@ const badgeVariants = cva(
         cancelada: "border-transparent bg-red-600 text-white hover:bg-red-700",
         confirmada:
           "border-transparent bg-green-600 text-white hover:bg-green-700",
-        proceso: "border-transparent bg-gold text-white hover:bg-gold/90",
+        proceso: "border-transparent bg-gold text-primary-foreground hover:bg-gold/90",
       },
     },
     defaultVariants: {

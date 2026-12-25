@@ -106,11 +106,10 @@ export default function NewsletterModal({ landingId }: { landingId: string }) {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-center text-2xl">
-            ¡Recibe tips de belleza y promociones exclusivas!
+            ¡Recibe tips de cocina y promociones exclusivas!
           </DialogTitle>
           <DialogDescription className="text-center">
-            Suscríbete a nuestro newsletter y obtén un 10% de descuento en tu
-            próxima visita.
+            Suscríbete a nuestro newsletter y no te pierdas de nada.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

@@ -7,17 +7,15 @@ import { useParams } from "next/navigation";
 import { useToast } from "@/components/ui/use-toast";
 import { useCalendarData } from "@/hooks/calendar/useCalendarData";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Plus } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { AppointmentCalendar } from "@/components/calendar/AppointmentCalendar";
 import { AppointmentDetails } from "@/components/calendar/AppointmentDetails";
 import { AppointmentDialog } from "@/components/calendar/AppointmentDialog";
+import { CalendarSkeleton } from "@/components/skeletons/calendar/calendar-skeleton";
 
 import type { Appointment } from "@/interfaces/appointments/Appointment";
-import { NewClientDialog } from "@/components/clients/NewClientDialog";
-import type { ClientFormValues } from "@/schemas/clientSchemas/clientSchema";
 
 export default function CalendarPage() {
   const params = useParams();
@@ -27,9 +25,8 @@ export default function CalendarPage() {
   const [selectedAppointment, setSelectedAppointment] =
     useState<Appointment | null>(null);
   const [view, setView] = useState('month');
-  const [isNewClientDialogOpen, setIsNewClientDialogOpen] = useState(false);
 
-  // Nueva función para manejar la selección de cita
+  // Nueva función para manejar la selección de clase
   const handleAppointmentSelect = (appointment: Appointment) => {
     setSelectedAppointment(appointment);
   };
@@ -42,145 +39,97 @@ export default function CalendarPage() {
     appointments = [],
     clients = [],
     services = [],
-    promotions = [],
     isLoading,
     error,
     mutate,
   } = useCalendarData(landingId);
 
-  const handleCreateClient = async (data: ClientFormValues) => {
-    const res = await fetch("/api/clients", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (res.ok) {
-      toast({
-        title: "Paciente creado",
-        description: `El paciente ${data.name} ha sido creado correctamente.`,
-        variant: "success",
-      });
-      setIsNewClientDialogOpen(false);
-      mutate(); // Recargar todos los datos del calendario, incluyendo los pacientes
-    } else {
-      toast({
-        title: "Error",
-        description: "No se pudo crear el paciente.",
-        variant: "destructive",
-      });
-    }
-  };
-
   const handleFormSubmit = async (data: any) => {
     try {
-      // Hacer la petición a la API para guardar la cita
-      const response = await fetch(`/api/appointments`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...data,
-        }),
+      const isEditing = !!selectedAppointment;
+
+      if (isEditing && selectedAppointment) {
+        // Al editar, si el alcance no es "series" omitimos los campos de
+        // recurrencia (no deben persistirse directamente al actualizar).
+        let updatePayload: any = { ...data };
+
+        if (data.applyTo !== "series") {
+          const {
+            is_recurring,
+            recurring_days,
+            recurring_end_date,
+            ...singleUpdateData
+          } = data;
+          updatePayload = singleUpdateData;
+        } else {
+          // En serie aseguramos que el backend sepa que debe regenerar/aplicar.
+          updatePayload.is_recurring = true;
+        }
+
+        const res = await fetch(`/api/appointments/${selectedAppointment.id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updatePayload),
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(
+            errorData.message ||
+              errorData.details ||
+              errorData.error ||
+              "Error al actualizar la cita",
+          );
+        }
+      } else {
+        // Crear clase única o serie recurrente (el backend gestiona la recurrencia)
+        const res = await fetch(`/api/appointments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(
+            errorData.message ||
+              errorData.details ||
+              errorData.error ||
+              "Error al crear la cita",
+          );
+        }
+      }
+
+      toast({
+        title: isEditing ? "Clase actualizada" : "Clase(s) creada(s)",
+        description: "Se han procesado correctamente.",
+        variant: "success",
       });
 
-      if (!response.ok) {
-        const raw = await response.text();
-        let message = "Error al guardar la cita";
-        try {
-          const errorData = JSON.parse(raw);
-          message =
-            errorData?.message ||
-            errorData?.details ||
-            errorData?.error ||
-            message;
-        } catch {
-          if (raw) message = raw;
-        }
-        throw new Error(message);
-      }
-
-      const result = await response.json().catch(() => null);
-
-      if (result?.success) {
-        toast({
-          title: "Cita guardada",
-          description: "La cita se ha guardado correctamente.",
-          variant: "success",
-        });
-        setIsFormOpen(false);
-
-        // Recargar los datos para mostrar la nueva cita
-        mutate();
-      } else {
-        throw new Error(
-          result?.message ||
-            result?.error ||
-            "Error desconocido al guardar la cita",
-        );
-      }
+      setIsFormOpen(false);
+      setSelectedAppointment(null);
+      mutate();
     } catch (error) {
       console.error("Error saving appointment:", error);
       toast({
         title: "Error",
         description:
           error instanceof Error
-            ? `No se pudo guardar la cita: ${error.message}`
-            : "No se pudo guardar la cita. Por favor, inténtalo de nuevo.",
+            ? `No se pudo guardar la clase: ${error.message}`
+            : "No se pudo guardar la clase. Por favor, inténtalo de nuevo.",
         variant: "destructive",
       });
     }
   };
 
   if (isLoading) {
-    return (
-      <div className="container mx-auto p-4 space-y-6">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div className="flex flex-col gap-2 w-full">
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-4 w-80" />
-            <Skeleton className="h-4 w-56" />
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto self-end md:self-auto">
-            <Skeleton className="h-10 w-40" />
-            <Skeleton className="h-10 w-40" />
-          </div>
-        </div>
-
-        <div className="w-full grid grid-cols-1 lg:grid-cols-10 gap-4">
-          <div className="col-span-1 lg:col-span-7">
-            <div className="border rounded-lg p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <Skeleton className="h-7 w-48" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-9 w-9 rounded-md" />
-                  <Skeleton className="h-9 w-9 rounded-md" />
-                </div>
-              </div>
-              <div className="grid grid-cols-7 gap-2">
-                {Array.from({ length: 28 }).map((_, i) => (
-                  <Skeleton key={i} className="h-20 w-full" />
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="col-span-1 lg:col-span-3">
-            <div className="border rounded-lg p-4 space-y-4">
-              <Skeleton className="h-6 w-44" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-24 w-full" />
-              <Skeleton className="h-10 w-full" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <CalendarSkeleton />;
   }
 
   if (error) {
     return (
       <div className="flex items-center justify-center h-screen">
-        Error al cargar los datos: {error.message}
+        Error al cargar los datos: {error}
       </div>
     );
   }
@@ -191,12 +140,12 @@ export default function CalendarPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
-            Calendario de Citas
+            Horario de Clases
           </h1>
           <p className="text-muted-foreground">
-            Administra tus citas en tiempo real desde aquí
+            Administra tus clases en tiempo real desde aquí
           </p>
-          <p className="text-goldAccent font-bold">
+          <p className="text-goldAccent font-bold" suppressHydrationWarning>
             {format(new Date(), "EEEE d 'de' MMMM 'de' yyyy, hh:mm a", {
               locale: es,
             })}
@@ -204,20 +153,13 @@ export default function CalendarPage() {
         </div>
         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto self-end md:self-auto">
           <Button
-            onClick={() => setIsNewClientDialogOpen(true)}
-            variant="outline"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Nuevo Paciente
-          </Button>
-          <Button
             onClick={() => {
               setSelectedAppointment(null);
               setIsFormOpen(true);
             }}
           >
             <Plus className="mr-2 h-4 w-4" />
-            Nueva Cita
+            Nueva Clase
           </Button>
         </div>
       </div>
@@ -229,6 +171,7 @@ export default function CalendarPage() {
             view={view as "month" | "week" | "day"}
             onViewChange={setView}
             appointments={appointments}
+            services={services}
             isLoading={isLoading}
             error={error}
             onDateChange={handleDateChange}
@@ -240,17 +183,12 @@ export default function CalendarPage() {
             appointment={selectedAppointment}
             clients={clients}
             services={services}
-            promotions={promotions}
             onEdit={() => {
               if (selectedAppointment) {
                 setIsFormOpen(true);
               }
             }}
             onClose={() => setSelectedAppointment(null)}
-            onCreateNew={() => {
-              setSelectedAppointment(null);
-              setIsFormOpen(true);
-            }}
             onAppointmentCancelled={() => mutate()}
           />
         </div>
@@ -262,16 +200,7 @@ export default function CalendarPage() {
         onOpenChange={setIsFormOpen}
         onSubmit={handleFormSubmit}
         appointment={selectedAppointment}
-        clients={clients}
         services={services}
-        promotions={promotions}
-      />
-
-      {/* Diálogo para crear nuevo cliente */}
-      <NewClientDialog
-        open={isNewClientDialogOpen}
-        onOpenChange={setIsNewClientDialogOpen}
-        onSubmit={handleCreateClient}
       />
     </div>
   );

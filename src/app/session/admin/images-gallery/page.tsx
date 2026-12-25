@@ -103,7 +103,7 @@ export default async function ImagesGallery() {
                     </p>
                   )}
                   <div className="mt-2 pointer-events-auto">
-                    <span className="inline-block bg-gold text-white text-xs px-2 py-1 rounded-full">
+                    <span className="inline-block bg-gold text-primary-foreground text-xs px-2 py-1 rounded-full">
                       {item.category || "Sin categoría"}
                     </span>
                   </div>

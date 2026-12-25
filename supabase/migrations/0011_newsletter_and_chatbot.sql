@@ -2,6 +2,9 @@
 -- MIGRACIÓN 0011: Newsletter y Chatbot
 -- =============================================
 
+-- Asegurar resolución de uuid_generate_v4() y gin_trgm_ops (schema extensions) al aplicar en remoto
+SET search_path TO "$user", public, extensions;
+
 -- =============================================
 -- TABLA: newsletter_subscribers
 -- =============================================

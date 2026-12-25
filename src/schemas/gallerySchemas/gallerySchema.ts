@@ -3,8 +3,8 @@ import { z } from "zod";
 export const galleryItemSchema = z.object({
   title: z
     .string()
-    .optional()
-    .max(100, "El título no puede exceder los 100 caracteres"),
+    .max(100, "El título no puede exceder los 100 caracteres")
+    .optional(),
   description: z
     .string()
     .min(1, "La descripción es requerida")

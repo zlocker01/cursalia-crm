@@ -1,11 +1,10 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { AppointmentCalendar } from "./AppointmentCalendar";
-import { AppointmentDetails } from "./AppointmentDetails";
-import { AppointmentForm } from "./AppointmentForm";
-import type { Appointment } from "@/interfaces/appointments/Appointment";
-import { ClientForm } from "../clients/client-form";
+import { useState } from 'react';
+import { AppointmentCalendar } from './AppointmentCalendar';
+import { AppointmentDetails } from './AppointmentDetails';
+import { AppointmentForm } from './AppointmentForm';
+import type { Appointment } from '@/interfaces/appointments/Appointment';
 
 interface CalendarClientProps {
   selectedDate: Date;
@@ -40,7 +39,7 @@ export function CalendarClient({
   onCancelEdit,
   onAppointmentSubmit,
 }: CalendarClientProps) {
-  const [view, setView] = useState<"month" | "week" | "day">("month");
+  const [view, setView] = useState<'month' | 'week' | 'day'>('month');
 
   return (
     <div className="flex flex-col gap-4">
@@ -61,9 +60,7 @@ export function CalendarClient({
           {isCreating || isEditing ? (
             <AppointmentForm
               appointment={isEditing ? selectedAppointment : undefined}
-              clients={clients}
               services={services}
-              promotions={promotions}
               onSubmit={onAppointmentSubmit}
               onCancel={onCancelEdit}
             />
@@ -71,11 +68,18 @@ export function CalendarClient({
             <AppointmentDetails
               appointment={selectedAppointment}
               onEdit={onEditAppointment}
-              onCreateNew={onCreateAppointment}
               onClose={onCancelEdit}
               clients={clients}
               services={services}
-              promotions={promotions}
+              customAction={
+                <button
+                  type="button"
+                  onClick={onCreateAppointment}
+                  className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground h-8 px-3"
+                >
+                  Nueva clase
+                </button>
+              }
             />
           )}
         </div>

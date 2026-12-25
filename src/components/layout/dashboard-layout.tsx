@@ -392,7 +392,7 @@ export function DashboardLayout({
       icon: Tag,
     },
     {
-      title: 'Calendario de Citas',
+      title: 'Horario de Clases',
       href: `/session/admin/calendar/${landingId}`,
       icon: Calendar,
     },
@@ -435,7 +435,7 @@ export function DashboardLayout({
             className="flex w-full items-center justify-center gap-2 font-semibold font-serif"
           >
             <img
-              src="/landing-page/logo.png"
+              src="/landing-page/logo.webp"
               alt="Carla Ruiz Odontología Integral y Estética"
               className="h-16 w-auto object-contain"
             />
@@ -488,7 +488,7 @@ export function DashboardLayout({
                 className="flex w-full items-center justify-center gap-2 font-semibold"
               >
                 <img
-                  src="/landing-page/logo.png"
+                  src="/landing-page/logo.webp"
                   alt="Carla Ruiz Odontología Integral y Estética"
                   className="h-16 w-auto object-contain"
                 />

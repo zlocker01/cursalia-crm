@@ -45,7 +45,7 @@ export default function Header() {
         <div className="flex items-center justify-between">
           <Link href="/" className="text-2xl font-bold">
             <img
-              src="/landing-page/logo.png"
+              src="/landing-page/logo.webp"
               alt="la rochelle estetica y barberia en Tlaxcala"
               className="h-14 md:h-20 w-auto"
             />
@@ -64,7 +64,7 @@ export default function Header() {
             ))}
             <ThemeToggle />
             <Button asChild>
-              <Link href="/citas">Agendar Cita</Link>
+              <Link href="/citas">Agendar Clase</Link>
             </Button>
           </nav>
 
@@ -86,7 +86,7 @@ export default function Header() {
             <div className="flex justify-between items-center mb-8">
               <Link href="/" className="flex items-center" onClick={closeMenu}>
                 <img
-                  src="/landing-page/logo.png"
+                  src="/landing-page/logo.webp"
                   alt="la rochelle estetica y barberia en Tlaxcala"
                   className="h-16 w-auto"
                 />
@@ -114,7 +114,7 @@ export default function Header() {
               ))}
               <Button asChild size="lg" className="mt-6 w-full">
                 <Link href="/citas" onClick={closeMenu}>
-                  Agendar Cita
+                  Agendar Clase
                 </Link>
               </Button>
             </nav>

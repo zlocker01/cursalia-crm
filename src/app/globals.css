@@ -13,71 +13,71 @@
       var(--font-cormorant-garamond), 'Cormorant Garamond', 'Playfair Display',
       ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
 
-    /* Light Mode - Luxury Feminine Dental Clinic */
-    --background: 15 33% 96%; /* #F6F2F1 - Mármol / fondo blanco roto */
-    --foreground: 12 16% 27%; /* #4E403D - Texto oscuro elegante */
+    /* Light Mode - Gris claro neutro, cómodo y con buen contraste */
+    --background: 0 0% 95%; /* #F2F2F2 - Gris claro neutro */
+    --foreground: 0 0% 12%; /* #1F1F1F - Texto oscuro de alto contraste */
 
-    --card: 20 43% 98%; /* #FAF8F7 - Cards blancas */
-    --card-foreground: 12 16% 27%;
+    --card: 0 0% 100%; /* #FFFFFF - Tarjetas blancas */
+    --card-foreground: 0 0% 12%;
 
-    --popover: 20 43% 98%;
-    --popover-foreground: 12 16% 27%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 12%;
 
-    /* Primary: Rosa principal */
-    --primary: 8 35% 55%; /* Rosa más vivo y elegante */
-    --primary-foreground: 12 16% 27%;
+    /* Primary: Ámbar protagonista #FFBD59 */
+    --primary: 36 100% 67%; /* #FFBD59 */
+    --primary-foreground: 0 0% 10%; /* Texto oscuro sobre ámbar */
 
-    /* Secondary: Dorado suave */
-    --secondary: 42 33% 56%; /* #B89B68 */
-    --secondary-foreground: 0 0% 100%;
+    /* Secondary: Neutro */
+    --secondary: 0 0% 90%; /* #E6E6E6 */
+    --secondary-foreground: 0 0% 15%;
 
-    --muted: 20 33% 93%; /* #E7D7D3 - Rosa pastel suave */
-    --muted-foreground: 12 9% 45%; /* #7A6C69 - Gris cálido texto */
+    --muted: 0 0% 91%; /* #E8E8E8 */
+    --muted-foreground: 0 0% 40%; /* #666666 */
 
-    --accent: 42 33% 56%; /* #B89B68 - Dorado suave */
-    --accent-foreground: 0 0% 100%;
+    --accent: 0 0% 92%; /* #EBEBEB - hover neutro */
+    --accent-foreground: 0 0% 12%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 52%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 15 29% 87%; /* #DCC8C2 - Borde rosa claro */
-    --input: 15 29% 87%;
-    --ring: 42 33% 56%; /* Match accent */
+    --border: 0 0% 85%; /* #D9D9D9 */
+    --input: 0 0% 85%;
+    --ring: 36 100% 55%; /* Foco ámbar */
 
     --radius: 0.75rem; /* 12px */
   }
 
   .dark {
-    /* Dark Mode - Luxury Dental Dark */
-    --background: 358 32% 6%; /* #1A1717 - Fondo principal oscuro */
-    --foreground: 30 40% 94%; /* #F0E6D2 - Texto cálido claro */
+    /* Dark Mode - Negro neutro de buen tono (sin café ni colores raros) */
+    --background: 0 0% 6%; /* #0F0F0F - Negro neutro */
+    --foreground: 0 0% 92%; /* #EBEBEB - Texto claro */
 
-    --card: 356 26% 13%; /* #2D2222 - Tarjetas oscuras */
-    --card-foreground: 30 40% 94%;
+    --card: 0 0% 11%; /* #1C1C1C - Tarjetas oscuras */
+    --card-foreground: 0 0% 92%;
 
-    --popover: 356 26% 13%;
-    --popover-foreground: 30 40% 94%;
+    --popover: 0 0% 11%;
+    --popover-foreground: 0 0% 92%;
 
-    /* Primary: Nude oscuro */
-    --primary: 358 26% 46%; /* #8A3B3E - Nude oscuro */
-    --primary-foreground: 30 40% 94%;
+    /* Primary: Ámbar protagonista #FFBD59 */
+    --primary: 36 100% 67%; /* #FFBD59 */
+    --primary-foreground: 0 0% 10%; /* Texto oscuro sobre ámbar */
 
-    /* Secondary: Dorado elegante */
-    --secondary: 41 39% 48%; /* #B78E3D - Dorado cálido */
-    --secondary-foreground: 358 32% 6%;
+    /* Secondary: Neutro oscuro */
+    --secondary: 0 0% 16%; /* #292929 */
+    --secondary-foreground: 0 0% 92%;
 
-    --muted: 356 22% 20%; /* #3B2F2F - Fondo muted */
-    --muted-foreground: 30 20% 75%; /* Texto claro muted */
+    --muted: 0 0% 15%; /* #262626 */
+    --muted-foreground: 0 0% 62%; /* #9E9E9E */
 
-    --accent: 41 39% 48%; /* #B78E3D - Dorado acento */
-    --accent-foreground: 358 32% 6%;
+    --accent: 0 0% 18%; /* #2E2E2E */
+    --accent-foreground: 0 0% 92%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 30 40% 94%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 41 39% 48%; /* #B78E3D - Borde dorado */
-    --input: 356 22% 20%;
-    --ring: 41 39% 48%;
+    --border: 0 0% 20%; /* #333333 */
+    --input: 0 0% 18%;
+    --ring: 36 100% 60%;
   }
 
   .dark body {
@@ -116,7 +116,7 @@
   }
 
   body {
-    @apply bg-cream text-foreground;
+    @apply bg-background text-foreground;
     transition:
       background-color 0.3s,
       color 0.3s;
@@ -133,7 +133,7 @@
 .bg-blush-gradient {
   background: linear-gradient(
     135deg,
-    hsl(var(--primary)) 0%,
-    hsl(15, 26%, 85%) 100%
+    hsl(var(--primary) / 0.14) 0%,
+    hsl(var(--primary) / 0.04) 100%
   );
 }

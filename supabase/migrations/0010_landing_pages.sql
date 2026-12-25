@@ -2,6 +2,9 @@
 -- MIGRACIÓN 0010: Páginas de Landing y Secciones
 -- =============================================
 
+-- Asegurar resolución de uuid_generate_v4() (schema extensions) al aplicar en remoto
+SET search_path TO "$user", public, extensions;
+
 -- =============================================
 -- TABLA: landing_pages
 -- =============================================
@@ -23,10 +26,10 @@ CREATE TRIGGER update_landing_pages_updated_at
   EXECUTE FUNCTION update_updated_at_column();
 
 -- =============================================
--- TABLA: hero_section
+-- TABLA: hero_sections
 -- =============================================
 
-CREATE TABLE IF NOT EXISTS public.hero_section (
+CREATE TABLE IF NOT EXISTS public.hero_sections (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
   landing_page_id UUID REFERENCES public.landing_pages(id) ON DELETE CASCADE,
@@ -38,13 +41,13 @@ CREATE TABLE IF NOT EXISTS public.hero_section (
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
--- Índices para hero_section
-CREATE INDEX IF NOT EXISTS idx_hero_section_user_id ON public.hero_section(user_id);
-CREATE INDEX IF NOT EXISTS idx_hero_section_landing_page_id ON public.hero_section(landing_page_id);
+-- Índices para hero_sections
+CREATE INDEX IF NOT EXISTS idx_hero_sections_user_id ON public.hero_sections(user_id);
+CREATE INDEX IF NOT EXISTS idx_hero_sections_landing_page_id ON public.hero_sections(landing_page_id);
 
--- Trigger para actualizar updated_at en hero_section
-CREATE TRIGGER update_hero_section_updated_at
-  BEFORE UPDATE ON public.hero_section
+-- Trigger para actualizar updated_at en hero_sections
+CREATE TRIGGER update_hero_sections_updated_at
+  BEFORE UPDATE ON public.hero_sections
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
 
@@ -203,28 +206,28 @@ CREATE POLICY "Users can delete their own landing pages"
   USING (auth.uid() = user_id);
 
 -- =============================================
--- RLS POLICIES PARA hero_section
+-- RLS POLICIES PARA hero_sections
 -- =============================================
 
-ALTER TABLE public.hero_section ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.hero_sections ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Everyone can read hero section"
-  ON public.hero_section
+  ON public.hero_sections
   FOR SELECT
   USING (true);
 
 CREATE POLICY "Authenticated users can insert hero section"
-  ON public.hero_section
+  ON public.hero_sections
   FOR INSERT
   WITH CHECK (auth.uid() IS NOT NULL);
 
 CREATE POLICY "Users can update their own hero section"
-  ON public.hero_section
+  ON public.hero_sections
   FOR UPDATE
   USING (auth.uid() = user_id);
 
 CREATE POLICY "Users can delete their own hero section"
-  ON public.hero_section
+  ON public.hero_sections
   FOR DELETE
   USING (auth.uid() = user_id);
 

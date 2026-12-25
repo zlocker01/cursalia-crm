@@ -62,7 +62,7 @@ function groupByMonth(appointments: Appointment[]): MetricData[] {
     };
     entry.citas += 1;
     entry.ingresos += a.price_charged || 0;
-    entry.clientes.add(a.client_id);
+    if (a.client_id) entry.clientes.add(a.client_id);
     map.set(key, entry);
   });
 
@@ -225,6 +225,7 @@ function computeClientsOverview(
   const firstAppt = new Map<string, Date>();
   const recentCount = new Map<string, number>();
   appointments.forEach((a) => {
+    if (!a.client_id) return;
     const d = new Date(a.start_datetime);
     const fa = firstAppt.get(a.client_id);
     if (!fa || d < fa) firstAppt.set(a.client_id, d);
@@ -266,6 +267,7 @@ function computeClientSummary(appointments: Appointment[], clients: Client[]) {
   const newPrevMonth = new Set<string>();
   const firstAppt = new Map<string, Date>();
   appointments.forEach((a) => {
+    if (!a.client_id) return;
     const d = new Date(a.start_datetime);
     const fa = firstAppt.get(a.client_id);
     if (!fa || d < fa) firstAppt.set(a.client_id, d);
@@ -291,6 +293,7 @@ function computeClientSummary(appointments: Appointment[], clients: Client[]) {
   const hadThisMonth = new Set<string>();
   const hadPrevMonth = new Set<string>();
   appointments.forEach((a) => {
+    if (!a.client_id) return;
     const d = new Date(a.start_datetime);
     if (d >= startThisMonth) hadThisMonth.add(a.client_id);
     else if (d >= startPrevMonth && d <= endPrevMonth)
@@ -714,14 +717,15 @@ export default async function DashboardPage() {
       end_datetime: a.end_datetime,
       status: a.status,
       notes: a.notes,
-      date: a.date,
       actual_duration_minutes: a.actual_duration_minutes,
       price_charged: a.price_charged,
       created_at: a.created_at,
       client: {
-        id: a.client_id,
-        name: clientById.get(a.client_id)?.name || 'Cliente',
-        avatar: clientById.get(a.client_id)?.avatar || '/app/avatar.png',
+        id: a.client_id ?? '',
+        name: (a.client_id ? clientById.get(a.client_id) : undefined)?.name ||
+          'Cliente',
+        avatar: (a.client_id ? clientById.get(a.client_id) : undefined)
+          ?.avatar || '/app/avatar.png',
       },
       service: {
         id: Number(a.service_id || 0),

@@ -2,20 +2,20 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Toaster } from '@/components/ui/toaster';
 import { ThemeProvider } from '@/components/theme/theme-provider';
-import { Cormorant_Garamond, Montserrat } from 'next/font/google';
+import localFont from 'next/font/local';
 import { cn } from '@/lib/utils';
 import { CLINIC_NAME } from '@/lib/brand';
 
-const montserrat = Montserrat({
-  weight: ['300', '400', '500', '600', '700'],
-  subsets: ['latin'],
+const montserrat = localFont({
+  src: './fonts/montserrat.woff2',
+  weight: '300 700',
   variable: '--font-sans',
   display: 'swap',
 });
 
-const cormorantGaramond = Cormorant_Garamond({
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
+const cormorantGaramond = localFont({
+  src: './fonts/cormorant-garamond.woff2',
+  weight: '400 700',
   variable: '--font-serif',
   display: 'swap',
 });

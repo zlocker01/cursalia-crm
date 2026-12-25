@@ -6,11 +6,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 const aboutImages = [
   {
-    src: '/landing-page/about.jpeg',
+    src: '/landing-page/about.jpg',
     alt: 'servicios de barbería Tlaxcala'
  },
   {
-    src: '/landing-page/recepcion.jpg',
+    src: '/landing-page/reception.png',
     alt: 'tratamientos capilares Tlaxcala',
   },
 ];

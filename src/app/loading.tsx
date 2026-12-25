@@ -6,7 +6,7 @@ export default function Loading() {
   const [progress, setProgress] = useState(0);
 
   // Puedes cambiar esta URL por la ruta a tu imagen
-  const imageUrl = "/landing-page/logo.png";
+  const imageUrl = "/landing-page/logo.webp";
 
   useEffect(() => {
     const interval = setInterval(() => {

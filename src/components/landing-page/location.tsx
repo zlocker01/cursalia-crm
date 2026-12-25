@@ -23,7 +23,7 @@ export default function Location({ data, schedules }: LocationProps) {
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Estamos ubicados en una zona céntrica y de fácil acceso. Contáctanos
-            para resolver cualquier duda o agendar tu cita.
+            para resolver cualquier duda o agendar tu clase.
           </p>
         </div>
 
@@ -271,7 +271,7 @@ export default function Location({ data, schedules }: LocationProps) {
 
             <Button size="lg" asChild className="w-full">
               <Link href="/citas">
-                Agendar Cita
+                Agendar Clase
               </Link>
             </Button>
           </div>

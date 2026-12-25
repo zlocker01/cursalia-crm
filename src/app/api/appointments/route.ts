@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAppointment } from '@/data/appointments/createAppointment';
+import { findConflicts } from '@/data/appointments/findConflicts';
 import { createClient } from '@/utils/supabase/server';
 import { getSupabaseAdmin } from '@/utils/supabase/admin';
+import { addDays, addYears, getDay } from 'date-fns';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,12 +49,16 @@ export async function GET(request: NextRequest) {
       let query = supabaseAdmin
         .from('appointments')
         .select(
-          'id, date, start_datetime, end_datetime, status, actual_duration_minutes, service_id, promotion_id, created_at',
+          'id, start_datetime, end_datetime, status, actual_duration_minutes, service_id, promotion_id, created_at, client_id',
         )
         .eq('user_id', landing.user_id);
 
       if (date) {
-        query = query.eq('date', date);
+        const dayStart = new Date(`${date}T00:00:00.000Z`);
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+        query = query
+          .gte('start_datetime', dayStart.toISOString())
+          .lt('start_datetime', dayEnd.toISOString());
       }
 
       const { data: appointments, error } = await query;
@@ -69,7 +75,6 @@ export async function GET(request: NextRequest) {
 
       const publicAppointments = (appointments ?? []).map((app: any) => ({
         id: app.id,
-        date: app.date,
         start_datetime: app.start_datetime,
         end_datetime: app.end_datetime,
         status: app.status,
@@ -77,6 +82,9 @@ export async function GET(request: NextRequest) {
         service_id: app.service_id,
         promotion_id: app.promotion_id,
         created_at: app.created_at,
+        // La agenda pública solo expone si la clase está reservada,
+        // nunca los datos del cliente asociado.
+        is_booked: app.client_id != null,
       }));
 
       return NextResponse.json({
@@ -214,6 +222,9 @@ export async function POST(request: NextRequest) {
       status,
       notes,
       price_charged: providedPriceCharged,
+      is_recurring,
+      recurring_days,
+      recurring_end_date,
     } = body as any;
 
     const {
@@ -226,18 +237,14 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           message: 'No autenticado.',
-          details: 'Inicia sesión para crear una cita.',
+          details: 'Inicia sesión para crear una clase.',
         },
         { status: 401 },
       );
     }
 
-    if (!client_id || typeof client_id !== 'string') {
-      return NextResponse.json(
-        { success: false, message: 'El cliente es requerido.' },
-        { status: 400 },
-      );
-    }
+    const normalizedClientId =
+      typeof client_id === 'string' && client_id ? client_id : null;
 
     if (!start_datetime || typeof start_datetime !== 'string') {
       return NextResponse.json(
@@ -318,7 +325,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const date = startDate.toISOString().slice(0, 10);
     const price_charged =
       typeof providedPriceCharged === 'number'
         ? providedPriceCharged
@@ -338,22 +344,149 @@ export async function POST(request: NextRequest) {
     const normalizedPromotionId =
       typeof promotion_id === 'number' ? promotion_id : undefined;
 
+    // Rol/origen de la clase
+    const { data: userData } = await supabase
+      .from('users')
+      .select('role')
+      .eq('id', user.id)
+      .maybeSingle();
+    const appointmentSource = userData?.role ?? 'web';
+
+    const baseAppointmentData = {
+      client_id: normalizedClientId,
+      service_id: normalizedServiceId ?? null,
+      promotion_id: normalizedPromotionId ?? null,
+      user_id: user.id,
+      status: normalizedStatus,
+      notes: typeof notes === 'string' ? notes : null,
+      actual_duration_minutes:
+        typeof duration_minutes === 'number' ? duration_minutes : null,
+      price_charged,
+      appointment_source: appointmentSource,
+    };
+
+    // =============================================
+    // CREACIÓN DE SERIE RECURRENTE
+    // =============================================
+    const shouldRecur =
+      is_recurring === true &&
+      Array.isArray(recurring_days) &&
+      recurring_days.length > 0;
+
+    if (shouldRecur) {
+      const seriesId =
+        globalThis.crypto?.randomUUID?.() ??
+        Math.random().toString(36).slice(2) +
+          Math.random().toString(36).slice(2);
+
+      const startMs = startDate.getTime();
+      const endMs = new Date(end_datetime).getTime();
+      const durationMs = endMs - startMs;
+
+      // Si no hay fecha límite, repetir por defecto durante 1 año
+      const limitDate = recurring_end_date
+        ? new Date(recurring_end_date)
+        : addYears(new Date(), 1);
+      limitDate.setHours(23, 59, 59, 999);
+
+      const rows: Array<Record<string, unknown>> = [];
+      let cursor = new Date(startDate);
+
+      while (cursor <= limitDate) {
+        if (recurring_days.includes(getDay(cursor))) {
+          // Mantener la hora original seleccionada
+          const startForDay = new Date(cursor);
+          startForDay.setHours(
+            startDate.getHours(),
+            startDate.getMinutes(),
+            0,
+            0,
+          );
+          const endForDay = new Date(startForDay.getTime() + durationMs);
+
+          rows.push({
+            ...baseAppointmentData,
+            series_id: seriesId,
+            start_datetime: startForDay.toISOString(),
+            end_datetime: endForDay.toISOString(),
+          });
+        }
+        cursor = addDays(cursor, 1);
+      }
+
+      if (rows.length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'No se generó ninguna clase. Revisa los días de recurrencia respecto a la fecha de inicio.',
+          },
+          { status: 400 },
+        );
+      }
+
+      // Validación de conflictos de horario (servidor)
+      const conflicts = await findConflicts({
+        userId: user.id,
+        occurrences: rows as any,
+      });
+      if (conflicts.length > 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'Conflicto de horario: ya existe una clase en uno de los horarios seleccionados.',
+            details: `${conflicts.length} ocurrencia(s) en conflicto.`,
+            conflicts,
+          },
+          { status: 409 },
+        );
+      }
+
+      const { data: createdAppointments, error: insertError } = await supabase
+        .from('appointments')
+        .insert(rows)
+        .select();
+
+      if (insertError) throw insertError;
+
+      return NextResponse.json(
+        {
+          success: true,
+          data: createdAppointments ?? [],
+          count: createdAppointments?.length ?? 0,
+        },
+        { status: 201 },
+      );
+    }
+
+    // =============================================
+    // CREACIÓN DE CLASE ÚNICA
+    // =============================================
+    const conflicts = await findConflicts({
+      userId: user.id,
+      occurrences: [{ start_datetime, end_datetime }],
+    });
+    if (conflicts.length > 0) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Conflicto de horario: ya existe una clase en ese horario.',
+          details: 'Conflicto de horario.',
+        },
+        { status: 409 },
+      );
+    }
+
     const appointmentData = {
-      client_id,
-      service_id: normalizedServiceId,
-      promotion_id: normalizedPromotionId,
+      ...baseAppointmentData,
       user_id: user.id,
       start_datetime,
       end_datetime,
-      status: normalizedStatus,
-      notes: typeof notes === 'string' ? notes : undefined,
-      date,
-      actual_duration_minutes:
-        typeof duration_minutes === 'number' ? duration_minutes : undefined,
-      price_charged,
+      series_id: null,
     };
 
-    const appointment = await createAppointment(appointmentData);
+    const appointment = await createAppointment(appointmentData as any);
 
     return NextResponse.json(
       {
@@ -367,7 +500,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        message: 'No se pudo guardar la cita.',
+        message: 'No se pudo guardar la clase.',
         details: getErrorDetails(error),
       },
       { status: 500 },

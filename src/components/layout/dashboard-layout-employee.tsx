@@ -356,7 +356,7 @@ export function DashboardLayoutEmployee({
 
   const routes = [
     {
-      title: 'Calendario de Citas',
+      title: 'Horario de Clases',
       href: `/session/employee/calendar/${landingId}`,
       icon: Calendar,
     },
@@ -394,7 +394,7 @@ export function DashboardLayoutEmployee({
             className="flex w-full items-center justify-center gap-2 font-semibold font-serif"
           >
             <img
-              src="/landing-page/logo.png"
+              src="/landing-page/logo.webp"
               alt="odontologo Tlaxcala"
               className="h-16 w-auto object-contain"
             />
@@ -447,7 +447,7 @@ export function DashboardLayoutEmployee({
                 className="flex w-full items-center justify-center gap-2 font-semibold"
               >
                 <img
-                  src="/landing-page/logo.png"
+                  src="/landing-page/logo.webp"
                   alt="estetica y barberia en Tlaxcala"
                   className="h-16 w-auto object-contain"
                 />

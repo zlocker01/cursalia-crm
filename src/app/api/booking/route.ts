@@ -146,7 +146,6 @@ export async function POST(request: NextRequest) {
     const endUtcMs = addMinutes(new Date(startUtcMs), durationMinutes).getTime();
     const startDateTime = new Date(startUtcMs);
     const endDateTime = new Date(endUtcMs);
-    const appointmentDate = String(date);
 
     const daysMap = [
       'sunday',
@@ -246,7 +245,6 @@ export async function POST(request: NextRequest) {
       .from('appointments')
       .select('id')
       .eq('user_id', ownerUserId)
-      .eq('date', appointmentDate)
       .neq('status', 'Cancelada')
       .lt('start_datetime', endDateTime.toISOString())
       .gt('end_datetime', startDateTime.toISOString())
@@ -387,7 +385,6 @@ export async function POST(request: NextRequest) {
         user_id: ownerUserId,
         start_datetime: startDateTime.toISOString(),
         end_datetime: endDateTime.toISOString(),
-        date: appointmentDate,
         status: 'Confirmada',
         notes: notes,
         price_charged: priceCharged,

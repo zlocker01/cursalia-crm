@@ -269,7 +269,7 @@ export default function Services({ landingId }: { landingId: string }) {
                                         className="flex items-center gap-2"
                                       >
                                         <CalendarPlus className="h-4 w-4" />
-                                        <span>Agendar Cita</span>
+                                        <span>Agendar Clase</span>
                                       </Link>
                                     </Button>
                                   </CardFooter>
