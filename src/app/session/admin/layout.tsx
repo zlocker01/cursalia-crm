@@ -6,7 +6,7 @@ import { getLandingId } from "@/data/getLandingId";
 
 export const metadata: Metadata = {
   title: "Dashboard de Gestión",
-  description: "Dashboard completo para la gestión de Carla Ruiz Odontología Integral y Estética",
+  description: "Dashboard completo para la gestión de Cursalia Experiencias Gastronómicas",
 };
 
 export default async function RootLayout({

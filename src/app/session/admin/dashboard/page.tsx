@@ -725,7 +725,7 @@ export default async function DashboardPage() {
         name: (a.client_id ? clientById.get(a.client_id) : undefined)?.name ||
           'Cliente',
         avatar: (a.client_id ? clientById.get(a.client_id) : undefined)
-          ?.avatar || '/app/avatar.png',
+          ?.avatar || '/app/avatar.webp',
       },
       service: {
         id: Number(a.service_id || 0),

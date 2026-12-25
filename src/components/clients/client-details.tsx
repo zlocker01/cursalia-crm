@@ -231,7 +231,7 @@ export function ClientDetails({
       <div className="flex items-center gap-4">
         <Avatar className="h-16 w-16">
           <AvatarImage
-            src="/app/avatar.png"
+            src="/app/avatar.webp"
             alt={client.name}
             className="object-cover"
           />

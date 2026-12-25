@@ -9,7 +9,7 @@ export default function PoliticaDeUsoYPrivacidad() {
           <div className="bg-blushLight/30 rounded-lg p-6 border border-blush/20">
             <h2 className="text-xl font-semibold text-gold font-serif">1. Introducción</h2>
             <p className="text-text">
-              Bienvenido a <span className="font-semibold">Carla Ruiz Odontología Integral y Estética</span>. Al utilizar nuestra aplicación, aceptas cumplir con los términos y condiciones establecidos en esta política.
+              Bienvenido a <span className="font-semibold">Cursalia Experiencias Gastronómicas</span>. Al utilizar nuestra aplicación, aceptas cumplir con los términos y condiciones establecidos en esta política.
             </p>
           </div>
           <div className="bg-blushLight/30 rounded-lg p-6 border border-blush/20">

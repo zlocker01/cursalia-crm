@@ -42,7 +42,7 @@ export function TopBar() {
         <div className="flex items-center justify-between h-14">
           <div className="flex items-center">
             <Link href="/" className="flex items-center font-serif">
-              <span className="text-2xl font-bold text-primary">Carla Ruiz</span>
+              <span className="text-2xl font-bold text-primary">Cursalia</span>
             </Link>
           </div>
 

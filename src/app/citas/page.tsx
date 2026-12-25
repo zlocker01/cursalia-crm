@@ -22,8 +22,13 @@ export default async function CitasPage() {
         <div className="container mx-auto px-4 my-6 -mb-10 flex justify-center">
           <img
             src="/landing-page/logo.webp"
-            alt="Logo Clínica"
-            className="h-36 w-auto object-contain"
+            alt="Cursalia - Experiencias Gastronómicas"
+            className="h-36 w-auto object-contain hidden dark:block"
+          />
+          <img
+            src="/landing-page/logoDark.webp"
+            alt="Cursalia - Experiencias Gastronómicas"
+            className="h-36 w-auto object-contain dark:hidden"
           />
         </div>
         <Booking landingId={landingId} />

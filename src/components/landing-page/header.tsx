@@ -2,14 +2,19 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 
 export default function Header() {
+  const pathname = usePathname();
+  const isHome = pathname === '/';
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  // En la home, arriba del todo es transparente (se ve el hero); al bajar o en otras páginas, sólido con el color del tema
+  const solid = !isHome || isScrolled;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -36,19 +41,34 @@ export default function Header() {
     <header
       className={cn(
         'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-        isScrolled
-          ? 'bg-background/80 backdrop-blur-md shadow-sm'
+        solid
+          ? 'bg-background/95 dark:bg-card/95 backdrop-blur-md shadow-lg'
           : 'bg-transparent'
       )}
     >
       <div className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-2xl font-bold">
-            <img
-              src="/landing-page/logo.webp"
-              alt="la rochelle estetica y barberia en Tlaxcala"
-              className="h-14 md:h-20 w-auto"
-            />
+            {solid ? (
+              <>
+                <img
+                  src="/landing-page/logo.webp"
+                  alt="Cursalia - Experiencias Gastronómicas"
+                  className="h-14 md:h-20 w-auto hidden dark:block"
+                />
+                <img
+                  src="/landing-page/logoDark.webp"
+                  alt="Cursalia - Experiencias Gastronómicas"
+                  className="h-14 md:h-20 w-auto dark:hidden"
+                />
+              </>
+            ) : (
+              <img
+                src="/landing-page/logo.webp"
+                alt="Cursalia - Experiencias Gastronómicas"
+                className="h-14 md:h-20 w-auto"
+              />
+            )}
           </Link>
 
           {/* Desktop Navigation */}
@@ -57,7 +77,10 @@ export default function Header() {
               <Link
                 key={link.name}
                 href={link.href}
-                className="text-sm font-medium hover:text-primary transition-colors"
+                className={cn(
+                  'text-sm font-medium hover:text-primary transition-colors',
+                  solid ? 'text-foreground' : 'text-white/90'
+                )}
               >
                 {link.name}
               </Link>
@@ -71,7 +94,15 @@ export default function Header() {
           {/* Mobile Navigation */}
           <div className="flex items-center space-x-4 md:hidden">
             <ThemeToggle />
-            <Button variant="outline" size="icon" onClick={toggleMenu}>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={toggleMenu}
+              className={cn(
+                !solid &&
+                  'border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white'
+              )}
+            >
               <Menu className="h-6 w-6" />
               <span className="sr-only">Menú</span>
             </Button>
@@ -87,8 +118,13 @@ export default function Header() {
               <Link href="/" className="flex items-center" onClick={closeMenu}>
                 <img
                   src="/landing-page/logo.webp"
-                  alt="la rochelle estetica y barberia en Tlaxcala"
-                  className="h-16 w-auto"
+                  alt="Cursalia - Experiencias Gastronómicas"
+                  className="h-16 w-auto hidden dark:block"
+                />
+                <img
+                  src="/landing-page/logoDark.webp"
+                  alt="Cursalia - Experiencias Gastronómicas"
+                  className="h-16 w-auto dark:hidden"
                 />
               </Link>
               <Button

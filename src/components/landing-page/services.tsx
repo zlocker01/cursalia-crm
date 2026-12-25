@@ -162,9 +162,9 @@ export default function Services({ landingId }: { landingId: string }) {
             Servicios
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto">
-            La Dra. Carla Ruiz ofrece odontología integral y estética dental
-            con tratamientos personalizados para cuidar tu salud bucal y
-            realzar tu sonrisa.
+            Cursalia Experiencias Gastronómicas ofrece experiencias
+            gastronómicas personalizadas para disfrutar, aprender y compartir
+            alrededor de la cocina.
           </p>
         </div>
 

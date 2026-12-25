@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,28 +12,12 @@ import {
 } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
-import { useTheme } from "next-themes";
-import { Bell, Moon, Settings } from "lucide-react";
+import { Bell, Settings } from "lucide-react";
 import { Label } from "../ui/label";
 
 export function ProfilePreferences() {
   const { toast } = useToast();
-  const { theme, setTheme } = useTheme();
   const [notifications, setNotifications] = useState(true);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const handleToggleDarkMode = () => {
-    const newTheme = theme === "dark" ? "light" : "dark";
-    setTheme(newTheme);
-    toast({
-      title: `Modo ${newTheme === "dark" ? "oscuro" : "claro"} activado`,
-      description: `Has cambiado al modo ${newTheme === "dark" ? "oscuro" : "claro"}.`,
-    });
-  };
 
   const handleToggleNotifications = (checked: boolean) => {
     setNotifications(checked);
@@ -46,7 +30,6 @@ export function ProfilePreferences() {
 
   const handleResetPreferences = () => {
     // Restablecer preferencias a valores predeterminados
-    setTheme("light");
     setNotifications(true);
 
     toast({
@@ -72,19 +55,6 @@ export function ProfilePreferences() {
       </CardHeader>
       <CardContent className="pt-6">
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Moon className="h-5 w-5 text-muted-foreground" />
-              <Label htmlFor="dark-mode">Modo Oscuro</Label>
-            </div>
-            {mounted && (
-              <Switch
-                id="dark-mode"
-                checked={theme === "dark"}
-                onCheckedChange={handleToggleDarkMode}
-              />
-            )}
-          </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Bell className="h-5 w-5 text-muted-foreground" />

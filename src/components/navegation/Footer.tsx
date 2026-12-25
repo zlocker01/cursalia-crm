@@ -11,10 +11,10 @@ export const Footer = () => {
           >
             <div className="flex flex-col leading-tight">
               <span className="self-center text-2xl font-semibold whitespace-nowrap text-primary font-serif">
-                Carla Ruiz
+                Cursalia
               </span>
               <span className="text-xs text-muted-foreground">
-                Odontología Integral y Estética
+                Experiencias Gastronómicas
               </span>
             </div>
           </Link>
@@ -49,7 +49,7 @@ export const Footer = () => {
         <span className="block text-sm sm:text-center text-muted-foreground">
           © 2026{" "}
           <Link href="/" className="hover:text-primary transition-colors">
-            Carla Ruiz Odontología Integral y Estética
+            Cursalia Experiencias Gastronómicas
           </Link>
           . Todos los derechos reservados.
         </span>

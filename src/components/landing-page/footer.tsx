@@ -15,7 +15,7 @@ export default async function Footer() {
     ]);
 
   const contactInfo = contactSections?.[0];
-  const heroTitle = heroSections?.[0]?.title || 'Dra. Carla Ruiz';
+  const heroTitle = heroSections?.[0]?.title || 'Cursalia Experiencias Gastronómicas';
   // Tomar solo los primeros 6 servicios
   const displayedServices = services?.slice(0, 6) || [];
 
@@ -27,9 +27,8 @@ export default async function Footer() {
           <div className="space-y-4">
             <h3 className="text-lg font-bold">{heroTitle}</h3>
             <p className="text-muted-foreground">
-              Odontología integral y estética dental con atención profesional,
-              tratamientos personalizados y enfoque en tu salud bucal y tu
-              sonrisa.
+              Experiencias gastronómicas personalizadas, con atención
+              profesional y un enfoque en disfrutar, aprender y compartir
             </p>
             <div className="flex space-x-4">
               {contactInfo?.instagram && (

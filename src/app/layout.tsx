@@ -22,7 +22,7 @@ const cormorantGaramond = localFont({
 
 export const metadata: Metadata = {
   title: CLINIC_NAME,
-  description: 'Servicios odontológicos profesionales',
+  description: 'Experiencias gastronómicas en Cursalia',
   manifest: '/manifest.json',
   icons: {
     icon: '/favicon.ico',

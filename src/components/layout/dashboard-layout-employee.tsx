@@ -388,15 +388,20 @@ export function DashboardLayoutEmployee({
     <div className="flex min-h-screen flex-col md:flex-row bg-background text-foreground transition-colors duration-300">
       {/* Desktop Sidebar */}
       <div className="hidden w-64 flex-col border-r bg-blushLight dark:bg-card md:flex">
-        <div className="flex h-24 items-center border-b px-4">
+        <div className="flex h-28 items-center border-b px-4">
           <Link
             href="/session/employee/calendar"
             className="flex w-full items-center justify-center gap-2 font-semibold font-serif"
           >
             <img
               src="/landing-page/logo.webp"
-              alt="odontologo Tlaxcala"
-              className="h-16 w-auto object-contain"
+              alt="Cursalia - Experiencias Gastronómicas"
+              className="h-24 w-auto object-contain hidden dark:block"
+            />
+            <img
+              src="/landing-page/logoDark.webp"
+              alt="Cursalia - Experiencias Gastronómicas"
+              className="h-24 w-auto object-contain dark:hidden"
             />
           </Link>
         </div>
@@ -426,7 +431,7 @@ export function DashboardLayoutEmployee({
               <Users className="h-4 w-4 text-primary" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-medium">Carla Ruiz</p>
+              <p className="text-sm font-medium">Cursalia</p>
               <p className="text-xs text-muted-foreground">Empleado</p>
             </div>
             <ThemeToggle />
@@ -448,8 +453,13 @@ export function DashboardLayoutEmployee({
               >
                 <img
                   src="/landing-page/logo.webp"
-                  alt="estetica y barberia en Tlaxcala"
-                  className="h-16 w-auto object-contain"
+                  alt="Cursalia - Experiencias Gastronómicas"
+                  className="h-24 w-auto object-contain hidden dark:block"
+                />
+                <img
+                  src="/landing-page/logoDark.webp"
+                  alt="Cursalia - Experiencias Gastronómicas"
+                  className="h-24 w-auto object-contain dark:hidden"
                 />
               </Link>
             </SheetTitle>
@@ -481,7 +491,7 @@ export function DashboardLayoutEmployee({
                 <Users className="h-4 w-4 text-primary" />
               </div>
               <div className="flex-1">
-                <p className="text-sm font-medium">Ortoestetik</p>
+                <p className="text-sm font-medium">Cursalia</p>
                 <p className="text-xs text-muted-foreground">Empleado</p>
               </div>
               <ThemeToggle />

@@ -24,7 +24,7 @@ export default function Loading() {
   }, []);
 
   return (
-    <div className="flex flex-col justify-center items-center h-screen bg-gradient-to-br from-background to-muted/50 dark:from-foreground/5 dark:to-background">
+    <div className="flex flex-col justify-center items-center h-screen bg-gradient-to-br from-[#0F0F0F] to-[#1C1C1C]">
       {/* Contenedor principal para la imagen y la barra de progreso */}
       <div className="relative w-80 h-80 flex items-center justify-center">
         <img
@@ -42,7 +42,7 @@ export default function Loading() {
             style={{ width: `${progress}%` }}
           />
         </div>
-        <p className="text-center text-sm font-medium text-foreground mt-2">
+        <p className="text-center text-sm font-medium text-white/80 mt-2">
           {progress}% completado
         </p>
       </div>

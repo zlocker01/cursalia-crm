@@ -20,7 +20,7 @@ export function generateJobApplicationEmailHtml(values: {
           <hr />
           <p style="font-size: 12px; color: #999;">Adjunto se encuentra el CV del candidato.</p>
           <a href="${values.attachment.content}">${values.attachment.filename}</a>
-          <p style="font-size: 12px; color: #999;">Este correo fue enviado desde el formulario de empleo de Carla Ruiz Odontología Integral y Estética.</p>
+          <p style="font-size: 12px; color: #999;">Este correo fue enviado desde el formulario de empleo de Cursalia Experiencias Gastronómicas.</p>
         </body>
       </html>
     `;

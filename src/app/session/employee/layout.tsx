@@ -6,7 +6,7 @@ import { DashboardLayoutEmployee } from "@/components/layout/dashboard-layout-em
 
 export const metadata: Metadata = {
   title: "Dashboard de Empleado",
-  description: "Dashboard para empleados de Carla Ruiz Odontología Integral y Estética",
+  description: "Dashboard para empleados de Cursalia Experiencias Gastronómicas",
 };
 
 export default async function RootLayout({

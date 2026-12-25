@@ -8,7 +8,7 @@ export default function PoliticaDeCookies() {
         <div className="space-y-8">
           <div className="bg-blushLight/30 rounded-lg p-6 border border-blush/20">
             <p className="text-text">
-              En <span className="font-semibold">Carla Ruiz Odontología Integral y Estética</span> utilizamos cookies para mejorar la experiencia del usuario, analizar el tráfico y personalizar el contenido. Al continuar navegando por nuestro sitio, aceptas el uso de cookies según lo establecido en esta política.
+              En <span className="font-semibold">Cursalia Experiencias Gastronómicas</span> utilizamos cookies para mejorar la experiencia del usuario, analizar el tráfico y personalizar el contenido. Al continuar navegando por nuestro sitio, aceptas el uso de cookies según lo establecido en esta política.
             </p>
           </div>
           <div className="bg-blushLight/30 rounded-lg p-6 border border-blush/20">
