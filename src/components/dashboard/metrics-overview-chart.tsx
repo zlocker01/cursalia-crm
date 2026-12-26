@@ -101,7 +101,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
         <Tabs defaultValue="combined" className="w-full">
           <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="combined">Combinado</TabsTrigger>
-            <TabsTrigger value="citas">Citas</TabsTrigger>
+            <TabsTrigger value="citas">Clases</TabsTrigger>
             <TabsTrigger value="clientes">Clientes</TabsTrigger>
             <TabsTrigger value="ingresos">Ingresos</TabsTrigger>
           </TabsList>
@@ -124,7 +124,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                         return [`$${Number(value).toLocaleString()}`, "Ingresos"];
                       }
                       if (name === "citas" || name === "clientes") {
-                        return [`${value}`, name === "citas" ? "Citas" : "Clientes"];
+                        return [`${value}`, name === "citas" ? "Clases" : "Clientes"];
                       }
                       return [value, name];
                     }}
@@ -134,7 +134,7 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                     yAxisId="left"
                     dataKey="citas" 
                     fill="#C9A7A1" 
-                    name="Citas" 
+                    name="Clases" 
                     barSize={20}
                     radius={4}
                   />
@@ -170,12 +170,12 @@ export function MetricsOverviewChart({ data: initialData }: MetricsOverviewChart
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="name" />
                   <YAxis domain={[0, maxCitas * 1.1]} />
-                  <Tooltip formatter={(value) => [`${value}`, "Citas"]} />
+                  <Tooltip formatter={(value) => [`${value}`, "Clases"]} />
                   <Legend />
                   <Bar 
                     dataKey="citas" 
                     fill="#C9A7A1" 
-                    name="Citas" 
+                    name="Clases" 
                     barSize={40}
                     radius={4}
                   />

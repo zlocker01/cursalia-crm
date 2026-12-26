@@ -29,8 +29,8 @@ export function AppointmentStatusChart({ data: initialData }: AppointmentStatusC
           setData(statusData);
           setError(null);
         } catch (err) {
-          console.error("Error al cargar datos de estado de citas:", err);
-          setError("No se pudieron cargar los datos de estado de citas");
+          console.error("Error al cargar datos de estado de clases:", err);
+          setError("No se pudieron cargar los datos de estado de clases");
         } finally {
           setIsLoading(false);
         }
@@ -53,7 +53,7 @@ export function AppointmentStatusChart({ data: initialData }: AppointmentStatusC
   }
   
   if (data.length === 0) {
-    return <ChartContainer empty="No hay datos de estado de citas disponibles" />;
+    return <ChartContainer empty="No hay datos de estado de clases disponibles" />;
   }
 
   return (
@@ -78,7 +78,7 @@ export function AppointmentStatusChart({ data: initialData }: AppointmentStatusC
         </Pie>
         <TooltipWrapper formatter={(value, name) => {
           const numValue = typeof value === 'string' ? parseFloat(value) : value;
-          return [`${numValue} citas`, name];
+          return [`${numValue} clases`, name];
         }} />
       </PieChart>
     </ChartContainer>

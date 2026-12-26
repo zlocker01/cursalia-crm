@@ -31,8 +31,8 @@ export function AppointmentsByServiceChart({
           setData(servicesData);
           setError(null);
         } catch (err) {
-          console.error("Error al cargar datos de citas por servicio:", err);
-          setError("No se pudieron cargar los datos de citas por servicio");
+          console.error("Error al cargar datos de clases por servicio:", err);
+          setError("No se pudieron cargar los datos de clases por servicio");
         } finally {
           setIsLoading(false);
         }
@@ -55,7 +55,7 @@ export function AppointmentsByServiceChart({
   }
   
   if (data.length === 0) {
-    return <ChartContainer empty="No hay datos de citas por servicio disponibles" />;
+    return <ChartContainer empty="No hay datos de clases por servicio disponibles" />;
   }
 
   return (
@@ -79,7 +79,7 @@ export function AppointmentsByServiceChart({
         </Pie>
         <TooltipWrapper formatter={(value) => {
           const numValue = typeof value === 'string' ? parseFloat(value) : value;
-          return [`${numValue} citas`, ""];
+          return [`${numValue} clases`, ""];
         }} />
       </PieChart>
     </ChartContainer>

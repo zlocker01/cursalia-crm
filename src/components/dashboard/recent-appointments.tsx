@@ -19,7 +19,7 @@ interface RecentAppointmentsProps {
 
 export function RecentAppointments({ appointments = recentAppointments }: RecentAppointmentsProps) {
   if (!appointments || appointments.length === 0) {
-    return <p className="text-sm text-muted-foreground">No hay citas recientes.</p>;
+    return <p className="text-sm text-muted-foreground">No hay clases recientes.</p>;
   }
 
   return (

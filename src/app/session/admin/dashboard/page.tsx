@@ -1016,7 +1016,7 @@ export default async function DashboardPage() {
           changePercent={clientSummary.avgValueGrowth}
         />
         <SummaryCard
-          title="Citas Activas"
+          title="Clases Activas"
           value={appointmentSummary.total}
           changePercent={appointmentSummary.growthPercent}
           icon={<Calendar className="h-4 w-4 text-muted-foreground" />}
@@ -1050,12 +1050,12 @@ export default async function DashboardPage() {
         <div>
           <div className="flex items-center justify-between gap-2 mb-2">
             <h3 className="text-lg font-semibold">Métricas Generales</h3>
-            <InfoDialog description="Aquí ves, mes a mes, cuántas citas, ingresos y alumnos has tenido, para comparar meses fuertes y meses más tranquilos.">
+            <InfoDialog description="Aquí ves, mes a mes, cuántas clases, ingresos y alumnos has tenido, para comparar meses fuertes y meses más tranquilos.">
               Métricas generales
             </InfoDialog>
           </div>
           <p className="text-sm text-muted-foreground mb-4">
-            Resumen de citas, alumnos e ingresos
+            Resumen de clases, alumnos e ingresos
           </p>
           <MetricsOverviewChart data={metricsData} />
         </div>
@@ -1118,11 +1118,11 @@ export default async function DashboardPage() {
         <CardHeader>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <CardTitle>Citas Recientes</CardTitle>
-              <CardDescription>Últimas citas registradas</CardDescription>
+              <CardTitle>Clases Recientes</CardTitle>
+              <CardDescription>Últimas clases registradas</CardDescription>
             </div>
-            <InfoDialog description="Muestra las últimas citas registradas para que veas rápido qué viene en tu agenda y si hubo cambios como cancelaciones o confirmaciones.">
-              Citas recientes
+            <InfoDialog description="Muestra las últimas clases registradas para que veas rápido qué viene en tu agenda y si hubo cambios como cancelaciones o confirmaciones.">
+              Clases recientes
             </InfoDialog>
           </div>
         </CardHeader>
@@ -1132,9 +1132,9 @@ export default async function DashboardPage() {
       </Card>
 
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Análisis detallado de citas</h2>
-        <InfoDialog description="Aquí tienes gráficas más completas sobre tus citas: días y horarios con más demanda, servicios más reservados y filtros de tiempo para ver distintos periodos.">
-          Análisis de citas
+        <h2 className="text-lg font-semibold">Análisis detallado de clases</h2>
+        <InfoDialog description="Aquí tienes gráficas más completas sobre tus clases: días y horarios con más demanda, servicios más reservados y filtros de tiempo para ver distintos periodos.">
+          Análisis de clases
         </InfoDialog>
       </div>
       <AppointmentsAnalysis

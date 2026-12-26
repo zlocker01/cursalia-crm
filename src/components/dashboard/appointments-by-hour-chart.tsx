@@ -53,13 +53,13 @@ export function AppointmentsByHourChart({
               : typeof value === 'string'
               ? parseFloat(value)
               : value;
-            return [Math.round(numValue), 'Citas'];
+            return [Math.round(numValue), 'Clases'];
           }}
         />
         <Legend />
         <Bar
           dataKey="citas"
-          name="Número de citas"
+          name="Número de clases"
           fill="#D8B8B2"
           barSize={30}
           radius={4}

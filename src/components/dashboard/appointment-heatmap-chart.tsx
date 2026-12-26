@@ -66,7 +66,7 @@ export function AppointmentHeatmapChart({
         }}
       >
         <div style={{ color: gold, marginBottom: '4px', fontWeight: 'bold' }}>
-          Información de Citas
+          Información de Clases
         </div>
         <div style={{ color: foreground }}>
           <span style={{ fontWeight: '600' }}>Día:</span> {p?.x}
@@ -75,7 +75,7 @@ export function AppointmentHeatmapChart({
           <span style={{ fontWeight: '600' }}>Hora:</span> {p?.y}
         </div>
         <div style={{ color: foreground, fontWeight: 'bold' }}>
-          <span style={{ color: gold }}>Total:</span> {p?.value} citas
+          <span style={{ color: gold }}>Total:</span> {p?.value} clases
         </div>
       </div>
     );
@@ -115,7 +115,7 @@ export function AppointmentHeatmapChart({
             tickLine={{ stroke: 'hsl(var(--primary))' }}
             axisLine={{ stroke: 'hsl(var(--primary))' }}
           />
-          <ZAxis dataKey="value" range={[200, 1500]} name="Citas" />
+          <ZAxis dataKey="value" range={[200, 1500]} name="Clases" />
           <Tooltip
             cursor={{ strokeDasharray: '3 3' }}
             content={<HeatmapTooltip />}
@@ -142,15 +142,15 @@ export function AppointmentHeatmapChart({
       </ChartContainer>
       <div className="text-sm text-center h-full text-muted-foreground w-full px-4">
         <span className="inline-block w-3 h-3 rounded-full bg-[#E7D7D3] mr-1"></span>{' '}
-        1-2 citas
+        1-2 clases
         <span className="inline-block w-3 h-3 rounded-full bg-[#D8B8B2] mx-2 mr-1"></span>{' '}
-        2-4 citas
+        2-4 clases
         <span className="inline-block w-3 h-3 rounded-full bg-[#C9A7A1] mx-2 mr-1"></span>{' '}
-        5-7 citas
+        5-7 clases
         <span className="inline-block w-3 h-3 rounded-full bg-[#B89B68] mx-2 mr-1"></span>{' '}
-        8-11 citas
+        8-11 clases
         <span className="inline-block w-3 h-3 rounded-full bg-[#8A3B3E] mx-2"></span>{' '}
-        12+ citas
+        12+ clases
       </div>
     </div>
   );

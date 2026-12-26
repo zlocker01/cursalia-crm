@@ -29,8 +29,8 @@ export function AppointmentsByDayChart({ data: initialData }: AppointmentsByDayC
           setData(appointmentsData);
           setError(null);
         } catch (err) {
-          console.error("Error al cargar datos de citas por día:", err);
-          setError("No se pudieron cargar los datos de citas por día");
+          console.error("Error al cargar datos de clases por día:", err);
+          setError("No se pudieron cargar los datos de clases por día");
         } finally {
           setIsLoading(false);
         }
@@ -53,7 +53,7 @@ export function AppointmentsByDayChart({ data: initialData }: AppointmentsByDayC
   }
   
   if (data.length === 0) {
-    return <ChartContainer empty="No hay datos de citas por día disponibles" />;
+    return <ChartContainer empty="No hay datos de clases por día disponibles" />;
   }
 
   return (
@@ -68,12 +68,12 @@ export function AppointmentsByDayChart({ data: initialData }: AppointmentsByDayC
         <YAxis dataKey="day" type="category" />
         <TooltipWrapper formatter={(value) => {
           const numValue = typeof value === 'string' ? parseFloat(value) : value;
-          return [`${numValue} citas`, ""];
+          return [`${numValue} clases`, ""];
         }} />
         <Legend />
         <Bar 
           dataKey="citas" 
-          name="Número de citas" 
+          name="Número de clases" 
           fill="#C9A7A1" 
           barSize={30}
           radius={4}
