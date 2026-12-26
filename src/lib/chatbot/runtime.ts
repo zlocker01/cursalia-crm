@@ -646,6 +646,15 @@ class ChatbotRuntimeService {
 
   private async ensureRuntimeDirectory() {
     await mkdir(BOT_RUNTIME_DIR, { recursive: true });
+    // Limpiar directorios de sesiones antiguas paraforzar un inicio fresco
+    const fs = require('node:fs');
+    const sessionDir = path.join(BOT_RUNTIME_DIR, 'sessions');
+    if (fs.existsSync(sessionDir)) {
+      const oldFiles = fs.readdirSync(sessionDir);
+      for (const file of oldFiles) {
+        fs.unlinkSync(path.join(sessionDir, file));
+      }
+    }
   }
 
   private bindProviderEvents(provider: BuilderProvider) {
@@ -933,6 +942,9 @@ class ChatbotRuntimeService {
       name: BOT_INSTANCE_NAME,
       writeMyself: 'none',
       ...(waVersion ? { version: waVersion } : {}),
+      // Desactivar store de credenciales paraforzar la generacion de QR en cada inicio
+      // Esto evita que el bot se conecte silenciosamente usando credenciales guardadas
+      useBaileysStore: false,
     });
 
     this.bindProviderEvents(adapterProvider);
