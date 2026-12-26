@@ -16,6 +16,7 @@ import { ServiceRevenueChart } from '@/components/dashboard/service-revenue-char
 import { ClientsOverviewChart } from '@/components/dashboard/clients-overview-chart';
 import { AppointmentsAnalysis } from '@/components/dashboard/appointments-analysis';
 import { RecentAppointments } from '@/components/dashboard/recent-appointments';
+import { TotalClassesChart } from '@/components/dashboard/total-classes-chart';
 import { InfoDialog } from '@/components/navegation/InfoDialog';
 
 import { getAppointments } from '@/data/appointments/getAppointments';
@@ -214,10 +215,99 @@ function computeServiceRevenue(
   }));
 }
 
-function computeClientsOverview(
+function computeClassesOverviewByPeriod(
   appointments: Appointment[],
-  clients: Client[]
-): ClientSegmentData[] {
+  services: Service[]
+) {
+  const titleById = new Map<number, string>();
+  services.forEach((s) => titleById.set(Number(s.id), s.title));
+
+  const valid = appointments.filter((a) => a.status !== 'Cancelada');
+
+  const monthlyMap = new Map<string, Record<string, number>>();
+  const weeklyMap = new Map<string, Record<string, number>>();
+  const yearlyMap = new Map<string, Record<string, number>>();
+
+  const orderMonth = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const orderWeek = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+  const now = new Date();
+  const sevenDaysAgo = new Date(now);
+  sevenDaysAgo.setDate(now.getDate() - 6);
+
+  valid.forEach((a) => {
+    const d = new Date(a.start_datetime);
+    const serviceName = (a.service_id ? titleById.get(Number(a.service_id)) : null) || 'Clase General';
+
+    // Mes (ej: Ene)
+    const mKey = monthLabel(d);
+    let mObj = monthlyMap.get(mKey) || {};
+    mObj[serviceName] = (mObj[serviceName] || 0) + 1;
+    monthlyMap.set(mKey, mObj);
+
+    // Año (ej: 2026)
+    const yKey = String(d.getFullYear());
+    let yObj = yearlyMap.get(yKey) || {};
+    yObj[serviceName] = (yObj[serviceName] || 0) + 1;
+    yearlyMap.set(yKey, yObj);
+
+    // Semana (últimos 7 días por día de semana)
+    if (d >= sevenDaysAgo && d <= now) {
+      const wKey = dayLabel(d);
+      let wObj = weeklyMap.get(wKey) || {};
+      wObj[serviceName] = (wObj[serviceName] || 0) + 1;
+      weeklyMap.set(wKey, wObj);
+    }
+  });
+
+  // Obtener todas las categorías / nombres de servicios únicos para armar llaves de barras múltiples
+  const allServicesSet = new Set<string>();
+  valid.forEach((a) => {
+    const sName = (a.service_id ? titleById.get(Number(a.service_id)) : null) || 'Clase General';
+    allServicesSet.add(sName);
+  });
+  const serviceNames = Array.from(allServicesSet);
+
+  // Formatear datos mensuales
+  const monthlyData = Array.from(monthlyMap.entries())
+    .sort((a, b) => orderMonth.indexOf(a[0].toLowerCase()) - orderMonth.indexOf(b[0].toLowerCase()))
+    .map(([name, counts]) => {
+      const item: any = { name };
+      serviceNames.forEach((s) => {
+        item[s] = counts[s] || 0;
+      });
+      return item;
+    });
+
+  // Formatear datos semanales
+  const weeklyData = Array.from(weeklyMap.entries())
+    .sort((a, b) => orderWeek.indexOf(a[0]) - orderWeek.indexOf(b[0]))
+    .map(([name, counts]) => {
+      const item: any = { name };
+      serviceNames.forEach((s) => {
+        item[s] = counts[s] || 0;
+      });
+      return item;
+    });
+
+  // Formatear datos anuales
+  const yearlyData = Array.from(yearlyMap.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([name, counts]) => {
+      const item: any = { name };
+      serviceNames.forEach((s) => {
+        item[s] = counts[s] || 0;
+      });
+      return item;
+    });
+
+  return {
+    serviceNames,
+    monthlyData,
+    weeklyData,
+    yearlyData,
+  };
+}
   const now = new Date();
   const ninety = new Date(now);
   ninety.setDate(now.getDate() - 90);
@@ -327,7 +417,34 @@ function computeClientSummary(appointments: Appointment[], clients: Client[]) {
   };
 }
 
-function computeAppointmentSummary(appointments: Appointment[]) {
+function computeTotalClassesSummary(appointments: Appointment[], services: Service[]) {
+  const now = new Date();
+  const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+
+  // Consideramos todas las clases agendadas/creadas (excepto canceladas)
+  const valid = appointments.filter((a) => a.status !== 'Cancelada');
+
+  const thisMonth = valid.filter(
+    (a) => new Date(a.start_datetime) >= startThisMonth
+  ).length;
+  const prevMonth = valid.filter((a) => {
+    const d = new Date(a.start_datetime);
+    return d >= startPrevMonth && d <= endPrevMonth;
+  }).length;
+
+  const growth =
+    prevMonth === 0
+      ? 100
+      : Number((((thisMonth - prevMonth) / Math.max(1, prevMonth)) * 100).toFixed(1));
+
+  return {
+    total: valid.length,
+    thisMonth,
+    growth,
+  };
+}
   const now = new Date();
   const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -694,10 +811,12 @@ export default async function DashboardPage() {
     appointments,
     (services as any) || []
   );
+  const classesOverviewData = computeClassesOverviewByPeriod(appointments, (services as Service[]) || []);
   const clientOverviewData: ClientSegmentData[] = computeClientsOverview(
     appointments,
     clients as Client[]
   );
+  const totalClassesSummary = computeTotalClassesSummary(appointments, (services as Service[]) || []);
   const clientSummary = computeClientSummary(appointments, clients as Client[]);
   const appointmentSummary = computeAppointmentSummary(appointments);
 
@@ -822,6 +941,12 @@ export default async function DashboardPage() {
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <SummaryCard
+          title="Total Clases Creadas"
+          value={totalClassesSummary.total}
+          changePercent={totalClassesSummary.growth}
+          icon={<Calendar className="h-4 w-4 text-muted-foreground" />}
+        />
+        <SummaryCard
           title="Alumnos Totales"
           value={clientSummary.total}
           changePercent={clientSummary.growthPercent}
@@ -838,7 +963,7 @@ export default async function DashboardPage() {
           changePercent={clientSummary.avgValueGrowth}
         />
         <SummaryCard
-          title="Citas Totales"
+          title="Citas Activas"
           value={appointmentSummary.total}
           changePercent={appointmentSummary.growthPercent}
           icon={<Calendar className="h-4 w-4 text-muted-foreground" />}
@@ -882,29 +1007,18 @@ export default async function DashboardPage() {
           <MetricsOverviewChart data={metricsData} />
         </div>
 
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <CardTitle>Ingresos</CardTitle>
-                <CardDescription>Comparativa mensual y semanal</CardDescription>
-              </div>
-              <InfoDialog description="Muestra cuánto dinero entra a tu consultorio por semana y por mes, para ver si estás ganando más o menos que antes.">
-                Ingresos
-              </InfoDialog>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {hasRevenueData ? (
-              <RevenueChart
-                monthlyData={monthlyRevenueData}
-                weeklyData={weeklyRevenueData}
-              />
-            ) : (
-              <RevenueChart />
-            )}
-          </CardContent>
-        </Card>
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <h3 className="text-lg font-semibold">Clases Creadas</h3>
+            <InfoDialog description="Visualiza el total de clases creadas y agendadas divididas por secciones y servicios según el periodo (semana, mes o año).">
+              Clases creadas
+            </InfoDialog>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4">
+            Desglose de clases por categoría y periodo
+          </p>
+          <TotalClassesChart data={classesOverviewData} />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
