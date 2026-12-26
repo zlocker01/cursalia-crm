@@ -429,20 +429,20 @@ export function DashboardLayout({
     <div className="flex min-h-screen flex-col md:flex-row bg-background text-foreground transition-colors duration-300">
       {/* Desktop Sidebar */}
       <div className="hidden w-64 flex-col border-r bg-blushLight dark:bg-card md:flex">
-        <div className="flex h-44 items-center border-b px-4">
+        <div className="flex h-16 items-center border-b px-0">
           <Link
             href="/session/admin/dashboard"
-            className="flex w-full items-center justify-center gap-2 font-semibold font-serif"
+            className="flex h-full w-full items-center justify-center gap-2 overflow-hidden font-semibold font-serif"
           >
             <img
               src="/landing-page/logo.webp"
               alt="Cursalia Experiencias Gastronómicas"
-              className="h-40 w-auto max-w-full object-contain hidden dark:block"
+              className="h-40 w-auto max-w-full shrink-0 object-contain hidden dark:block"
             />
             <img
               src="/landing-page/logoDark.webp"
               alt="Cursalia Experiencias Gastronómicas"
-              className="h-40 w-auto max-w-full object-contain dark:hidden"
+              className="h-40 w-auto max-w-full shrink-0 object-contain dark:hidden"
             />
           </Link>
         </div>
@@ -486,21 +486,21 @@ export function DashboardLayout({
           side="left"
           className="p-0 w-[80%] max-w-[300px] bg-blushLight dark:bg-card"
         >
-          <SheetHeader className="border-b px-4 py-3">
-            <SheetTitle className="flex items-center gap-2 justify-center font-serif">
+          <SheetHeader className="border-b px-0 py-0">
+            <SheetTitle className="flex items-center justify-center gap-2 overflow-hidden p-0 font-serif">
               <Link
                 href="/session/admin/dashboard"
-                className="flex w-full items-center justify-center gap-2 font-semibold"
+                className="flex h-16 w-full items-center justify-center gap-2 overflow-hidden font-semibold"
               >
                 <img
                   src="/landing-page/logo.webp"
                   alt="Cursalia Experiencias Gastronómicas"
-                  className="h-36 w-auto max-w-full object-contain hidden dark:block"
+                  className="h-40 w-auto max-w-full shrink-0 object-contain hidden dark:block"
                 />
                 <img
                   src="/landing-page/logoDark.webp"
                   alt="Cursalia Experiencias Gastronómicas"
-                  className="h-36 w-auto max-w-full object-contain dark:hidden"
+                  className="h-40 w-auto max-w-full shrink-0 object-contain dark:hidden"
                 />
               </Link>
             </SheetTitle>
