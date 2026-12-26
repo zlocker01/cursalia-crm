@@ -48,9 +48,21 @@ const STATUS_BADGE_VARIANTS: Record<
   error: 'destructive',
 };
 
+// Diagnostico de la configuracion de Meta Cloud API (solo en produccion).
+type MetaInfo = {
+  provider: 'baileys' | 'meta';
+  configured: boolean;
+  missing: string[];
+  webhookUrl: string;
+  verifyToken: string | null;
+  displayPhoneNumber: string | null;
+  connectionOk: boolean;
+};
+
 export default function ChatbotPage() {
   const { toast } = useToast();
   const [runtime, setRuntime] = useState<ChatbotRuntimeState | null>(null);
+  const [metaInfo, setMetaInfo] = useState<MetaInfo | null>(null);
   const [isLoadingRuntime, setIsLoadingRuntime] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const runtimeRef = useRef<ChatbotRuntimeState | null>(null);
@@ -95,22 +107,44 @@ export default function ChatbotPage() {
     [toast],
   );
 
+  // Diagnostico de Meta Cloud API: solo aplica cuando el proveedor activo es
+  // 'meta'. En modo Baileys no hace falta y no se pide.
+  const loadMetaStatus = useCallback(async () => {
+    try {
+      const response = await fetch('/api/chatbot/meta', { cache: 'no-store' });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const data: MetaInfo = await response.json();
+      setMetaInfo(data);
+    } catch {
+      // Mejor esfuerzo: el panel de Meta es informativo.
+    }
+  }, []);
+
   useEffect(() => {
     void loadRuntimeStatus();
+    void loadMetaStatus();
 
+    // El estado del bot se refresca solo; el diagnostico de Meta hace una
+    // llamada a Graph API, asi que solo se pide al montar y con "Actualizar".
     const intervalId = window.setInterval(() => {
       void loadRuntimeStatus();
     }, 5000);
 
     return () => window.clearInterval(intervalId);
-  }, [loadRuntimeStatus]);
+  }, [loadRuntimeStatus, loadMetaStatus]);
 
-  const handleStart = async () => {
+  const handleStart = async (forceNewQr = false) => {
     setIsSubmitting(true);
 
     try {
       const response = await fetch('/api/chatbot/runtime', {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forceNewQr }),
       });
 
       if (!response.ok) {
@@ -119,6 +153,23 @@ export default function ChatbotPage() {
 
       const data: ChatbotRuntimeState = await response.json();
       setRuntime(data);
+
+      if (data.provider === 'meta') {
+        toast({
+          title:
+            data.status === 'connected'
+              ? 'Asistente activo'
+              : 'No se pudo activar el asistente',
+          description:
+            data.status === 'connected'
+              ? 'WhatsApp Cloud API quedo activo. Los mensajes entrantes se procesan por el webhook.'
+              : (data.lastError ??
+                'Revisa la configuracion de Meta Cloud API.'),
+          variant: data.status === 'connected' ? 'success' : 'destructive',
+        });
+        return;
+      }
+
       toast({
         title: 'Asistente iniciado',
         description:
@@ -216,20 +267,34 @@ export default function ChatbotPage() {
               </Badge>
             </CardTitle>
             <CardDescription>
-              Enciende el bot, escanea el QR y deja que el flujo de bienvenida
-              conviva con el resto del CRM.
+              {runtime?.provider === 'meta'
+                ? 'En produccion el asistente usa WhatsApp Cloud API (Meta): sin QR y sin escanear el telefono. Los mensajes entran por el webhook.'
+                : 'Enciende el bot, escanea el QR una vez y deja que el flujo de bienvenida conviva con el resto del CRM. La sesion se conserva entre reinicios.'}
             </CardDescription>
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button
               variant="outline"
-              onClick={() => void loadRuntimeStatus(true)}
+              onClick={() => {
+                void loadRuntimeStatus(true);
+                void loadMetaStatus();
+              }}
               disabled={isLoadingRuntime || isSubmitting}
             >
               <RefreshCcw className="mr-2 h-4 w-4" />
               Actualizar
             </Button>
+            {runtime?.provider !== 'meta' && (
+              <Button
+                variant="outline"
+                onClick={() => void handleStart(true)}
+                disabled={isLoadingRuntime || isSubmitting}
+              >
+                <QrCode className="mr-2 h-4 w-4" />
+                Forzar nuevo QR
+              </Button>
+            )}
             <Button
               variant={primaryAction.variant}
               onClick={() => void primaryAction.onClick()}
@@ -257,10 +322,16 @@ export default function ChatbotPage() {
 
               <div className="rounded-lg border p-4">
                 <p className="text-sm text-muted-foreground">
-                  Telefono vinculado
+                  {runtime?.provider === 'meta'
+                    ? 'Numero conectado'
+                    : 'Telefono vinculado'}
                 </p>
                 <p className="mt-2 font-medium">
-                  {runtime?.hostPhone || 'Aun no vinculado'}
+                  {runtime?.provider === 'meta'
+                    ? (metaInfo?.displayPhoneNumber ??
+                      metaInfo?.missing?.[0] ??
+                      'Configurando...')
+                    : runtime?.hostPhone || 'Aun no vinculado'}
                 </p>
               </div>
             </div>
@@ -288,36 +359,111 @@ export default function ChatbotPage() {
             )}
           </div>
 
-          <div className="rounded-lg border bg-muted/20 p-4">
-            <div className="mb-4 flex items-center gap-2">
-              {runtime?.status === 'connected' ? (
+          {runtime?.provider === 'meta' ? (
+            <div className="rounded-lg border bg-muted/20 p-4">
+              <div className="mb-4 flex items-center gap-2">
                 <Smartphone className="h-5 w-5 text-primary" />
+                <p className="font-medium">WhatsApp Cloud API (Meta)</p>
+                <Badge
+                  variant={
+                    metaInfo?.connectionOk ? 'default' : 'secondary'
+                  }
+                >
+                  {metaInfo?.connectionOk
+                    ? 'Conexion verificada'
+                    : 'Sin verificar'}
+                </Badge>
+              </div>
+
+              {metaInfo && !metaInfo.configured ? (
+                <div className="space-y-3 text-sm">
+                  <p className="text-muted-foreground">
+                    Faltan variables de entorno para usar Meta Cloud API:
+                  </p>
+                  <ul className="list-inside list-disc space-y-1 font-mono text-xs">
+                    {metaInfo.missing.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                </div>
               ) : (
-                <QrCode className="h-5 w-5 text-primary" />
+                <div className="space-y-4 text-sm">
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground">
+                      URL del webhook (registrala en Meta App Dashboard)
+                    </p>
+                    <p className="break-all rounded-md border bg-background px-3 py-2 font-mono text-xs">
+                      {metaInfo?.webhookUrl ?? 'Cargando...'}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground">
+                      Verify token (hub.verify_token)
+                    </p>
+                    <p className="break-all rounded-md border bg-background px-3 py-2 font-mono text-xs">
+                      {metaInfo?.verifyToken ?? 'Cargando...'}
+                    </p>
+                  </div>
+
+                  <ol className="list-inside list-decimal space-y-1 text-muted-foreground">
+                    <li>
+                      Abre developers.facebook.com &rarr; tu app &rarr;
+                      WhatsApp &rarr; Configuration &rarr; Webhook.
+                    </li>
+                    <li>Pega la URL y el verify token de arriba.</li>
+                    <li>
+                      Suscribe la app al campo <em>messages</em> y guarda los
+                      cambios.
+                    </li>
+                  </ol>
+
+                  <p className="text-xs text-muted-foreground">
+                    Solo puede responder dentro de la ventana de 24 horas desde
+                    el ultimo mensaje del cliente. Para escribir primero hara
+                    falta una plantilla aprobada.
+                  </p>
+                </div>
               )}
-              <p className="font-medium">
-                {runtime?.status === 'connected'
-                  ? 'Sesion conectada'
-                  : 'Codigo QR de vinculacion'}
+            </div>
+          ) : (
+            <div className="rounded-lg border bg-muted/20 p-4">
+              <div className="mb-4 flex items-center gap-2">
+                {runtime?.status === 'connected' ? (
+                  <Smartphone className="h-5 w-5 text-primary" />
+                ) : (
+                  <QrCode className="h-5 w-5 text-primary" />
+                )}
+                <p className="font-medium">
+                  {runtime?.status === 'connected'
+                    ? 'Sesion conectada'
+                    : 'Codigo QR de vinculacion'}
+                </p>
+              </div>
+
+              {runtime?.qrDataUrl ? (
+                <div className="overflow-hidden rounded-xl border bg-white p-4">
+                  <img
+                    src={runtime.qrDataUrl}
+                    alt="QR del asistente de WhatsApp"
+                    className="mx-auto h-auto w-full max-w-[280px]"
+                  />
+                </div>
+              ) : (
+                <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-dashed bg-background px-6 text-center text-sm text-muted-foreground">
+                  {runtime?.status === 'connected'
+                    ? 'El bot ya esta conectado y listo para responder.'
+                    : 'Cuando el bot genere un QR, se mostrara aqui para escanearlo desde WhatsApp.'}
+                </div>
+              )}
+
+              <p className="mt-3 text-xs text-muted-foreground">
+                La sesion se conserva: no hace falta escanear de nuevo en cada
+                reinicio. Usa &quot;Forzar nuevo QR&quot; solo si quieres
+                vincular otro numero.
               </p>
             </div>
-
-            {runtime?.qrDataUrl ? (
-              <div className="overflow-hidden rounded-xl border bg-white p-4">
-                <img
-                  src={runtime.qrDataUrl}
-                  alt="QR del asistente de WhatsApp"
-                  className="mx-auto h-auto w-full max-w-[280px]"
-                />
-              </div>
-            ) : (
-              <div className="flex min-h-[320px] items-center justify-center rounded-xl border border-dashed bg-background px-6 text-center text-sm text-muted-foreground">
-                {runtime?.status === 'connected'
-                  ? 'El bot ya esta conectado y listo para responder.'
-                  : 'Cuando el bot genere un QR, se mostrara aqui para escanearlo desde WhatsApp.'}
-              </div>
-            )}
-          </div>
+          )}
         </CardContent>
       </Card>
 
