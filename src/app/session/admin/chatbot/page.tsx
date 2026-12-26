@@ -182,7 +182,7 @@ export default function ChatbotPage() {
           Configuración del asistente de WhatsApp
         </h1>
         <p className="text-muted-foreground">
-          BuilderBot con Baileys integrado al CRM. El flujo usa el contexto y
+          El flujo usa el contexto y
           las reglas guardadas en la app para responder en tiempo real.
         </p>
       </div>
