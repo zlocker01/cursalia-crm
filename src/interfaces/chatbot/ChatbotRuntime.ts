@@ -71,6 +71,10 @@ export interface ChatbotRuntimeConfiguration {
 }
 
 export interface ChatbotRuntimeState {
+  // Proveedor activo del canal: 'baileys' (QR, desarrollo) o 'meta'
+  // (WhatsApp Cloud API, produccion). La UI lo usa para decidir si muestra
+  // el QR o las instrucciones del webhook.
+  provider: 'baileys' | 'meta';
   status: ChatbotRuntimeStatus;
   enabled: boolean;
   ownerUserId: string | null;

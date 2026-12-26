@@ -26,7 +26,7 @@ export async function GET() {
   return NextResponse.json(assistantRuntime.getState());
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   const userId = await getUserId();
 
   if (!userId) {
@@ -36,13 +36,28 @@ export async function POST() {
     );
   }
 
-  const assistantRuntime = await getAssistantRuntime();
-  const state = await assistantRuntime.start(userId);
+  // Opcional: la UI puede pedir un QR nuevo (borra la sesion de Baileys).
+  let forceNewQr = false;
+  try {
+    const rawBody = await request.text();
+    if (rawBody) {
+      const parsed = JSON.parse(rawBody) as { forceNewQr?: unknown };
+      forceNewQr = parsed?.forceNewQr === true;
+    }
+  } catch {
+    // Cuerpo no valido: arrancamos sin forzar QR nuevo.
+  }
 
-  // `start()` ya esperó a que Baileys emitiera el QR, pero la función de
-  // Vercel se congela en cuanto se responde. Mantenemos viva la instancia
-  // hasta que el usuario escanee y WhatsApp confirme la vinculación.
-  after(() => assistantRuntime.waitForConnection(60_000));
+  const assistantRuntime = await getAssistantRuntime();
+  const state = await assistantRuntime.start(userId, { forceNewQr });
+
+  // En modo Baileys, `start()` ya esperó a que el provider emitiera el QR,
+  // pero la función de Vercel se congela en cuanto se responde. Mantenemos
+  // viva la instancia hasta que el usuario escanee y WhatsApp confirme la
+  // vinculación. En modo Meta no hay nada que esperar.
+  if (state.provider === 'baileys') {
+    after(() => assistantRuntime.waitForConnection(60_000));
+  }
 
   return NextResponse.json(state);
 }
@@ -58,7 +73,7 @@ export async function DELETE() {
   }
 
   const assistantRuntime = await getAssistantRuntime();
-  const state = await assistantRuntime.stop();
+  const state = await assistantRuntime.stop(userId);
 
   return NextResponse.json(state);
 }

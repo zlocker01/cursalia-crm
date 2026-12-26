@@ -2,12 +2,16 @@ import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
 import { getChatbotRuntimeConfigByUserId } from '@/data/chatbot/getChatbotRuntimeConfigByUserId';
-import { CLINIC_NAME, CLINIC_SHORT_NAME } from '@/lib/brand';
+import { buildReply, MEDIA_REPLY_TEXTS } from '@/lib/chatbot/flows';
+import {
+  getMissingMetaConfig,
+  isMetaConfigured,
+} from '@/lib/chatbot/meta-config';
+import { resolveChatbotProvider } from '@/lib/chatbot/provider';
+import { setBotOff } from '@/lib/chatbot/contact-state';
 import type {
-  ChatbotBusinessData,
   ChatbotOutgoingMessage,
   ChatbotRuntimeState,
-  ChatbotWorkingHour,
 } from '@/interfaces/chatbot/ChatbotRuntime';
 
 const IS_READ_ONLY_SERVERLESS_RUNTIME =
@@ -32,6 +36,19 @@ const BOT_HTTP_PORT = Number(process.env.CHATBOT_HTTP_PORT ?? 3010);
 // Cuánto esperamos (dentro de la petición) a que Baileys emita el QR antes de
 // devolver el estado. Debe ser menor que `maxDuration` de la ruta en Vercel.
 const FIRST_EVENT_TIMEOUT_MS = 20_000;
+
+// En desarrollo la sesion de Baileys se conserva: el QR se escanea una sola
+// vez y sobrevive a los reinicios de `next dev`. Para volver a pedir un QR
+// nuevo hay que forzarlo (variable CHATBOT_FORCE_NEW_QR=true o el flag
+// `forceNewQr` que envia la UI en el POST del runtime).
+const shouldForceNewQr = (forced = false): boolean => {
+  if (forced) {
+    return true;
+  }
+
+  const flag = (process.env.CHATBOT_FORCE_NEW_QR ?? '').trim().toLowerCase();
+  return flag === 'true' || flag === '1';
+};
 
 // Instrucciones mostradas en la UI mientras se espera el escaneo del QR.
 // El provider las emite en inglés, aquí las mostramos en español.
@@ -163,6 +180,7 @@ const resolveWhatsAppWebVersion = async (): Promise<
 };
 
 const INITIAL_STATE: ChatbotRuntimeState = {
+  provider: resolveChatbotProvider(),
   status: 'stopped',
   enabled: false,
   ownerUserId: null,
@@ -171,420 +189,6 @@ const INITIAL_STATE: ChatbotRuntimeState = {
   hostPhone: null,
   lastError: null,
   lastEventAt: null,
-};
-
-// URL base para enlaces que se comparten por WhatsApp (agendado, etc.).
-const APP_BASE_URL = (
-  process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
-).replace(/\/+$/, '');
-
-const GREETING_KEYWORDS = [
-  'hola',
-  'buenas',
-  'buenos dias',
-  'buen dia',
-  'hey',
-  'saludos',
-];
-const MENU_KEYWORDS = [
-  'menu',
-  'inicio',
-  'empezar',
-  'opciones',
-  'ayuda',
-  'volver',
-];
-
-const SCHEDULE_KEYWORDS = [
-  'horario',
-  'horarios',
-  'atienden',
-  'abren',
-  'cierran',
-];
-const SERVICES_KEYWORDS = [
-  'servicio',
-  'servicios',
-  'tratamiento',
-  'tratamientos',
-];
-const APPOINTMENT_KEYWORDS = [
-  'cita',
-  'citas',
-  'agendar',
-  'agenda',
-  'reservar',
-  'reserva',
-];
-const CONTACT_KEYWORDS = [
-  'contacto',
-  'telefono',
-  'teléfono',
-  'whatsapp',
-  'direccion',
-  'dirección',
-  'ubicacion',
-  'ubicación',
-];
-const FAQ_KEYWORDS = [
-  'faq',
-  'preguntas',
-  'pregunta',
-  'pago',
-  'pagos',
-  'precio',
-  'precios',
-];
-const PROMOTIONS_KEYWORDS = [
-  'promo',
-  'promos',
-  'promocion',
-  'promociones',
-  'descuento',
-  'descuentos',
-  'oferta',
-  'ofertas',
-  'paquete',
-  'paquetes',
-];
-
-const normalizeText = (value: string | undefined): string =>
-  (value ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-
-const includesAnyKeyword = (message: string, keywords: string[]) =>
-  keywords.some((keyword) => message.includes(keyword));
-
-const compactText = (value: string | undefined): string =>
-  (value ?? '').replace(/\s+/g, ' ').trim();
-
-const DAY_ORDER = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
-];
-
-const DAY_LABELS: Record<string, string> = {
-  monday: 'Lunes',
-  tuesday: 'Martes',
-  wednesday: 'Miercoles',
-  thursday: 'Jueves',
-  friday: 'Viernes',
-  saturday: 'Sabado',
-  sunday: 'Domingo',
-};
-
-const formatTime = (value: string | null): string =>
-  value ? value.slice(0, 5) : '';
-
-const sortWorkingHours = (hours: ChatbotWorkingHour[]): ChatbotWorkingHour[] =>
-  [...hours].sort(
-    (a, b) => DAY_ORDER.indexOf(a.dayOfWeek) - DAY_ORDER.indexOf(b.dayOfWeek),
-  );
-
-// Construye una linea por cada dia laborable con su rango de horas.
-const buildScheduleLines = (business: ChatbotBusinessData): string[] =>
-  sortWorkingHours(business.workingHours)
-    .filter((hour) => hour.isWorkingDay && hour.startTime && hour.endTime)
-    .map((hour) => {
-      const label = DAY_LABELS[hour.dayOfWeek] ?? hour.dayOfWeek;
-      const time = `${formatTime(hour.startTime)} a ${formatTime(hour.endTime)}`;
-      const breakTime =
-        hour.breakStartTime && hour.breakEndTime
-          ? ` (descanso ${formatTime(hour.breakStartTime)} a ${formatTime(hour.breakEndTime)})`
-          : '';
-      return `${label}: ${time}${breakTime}`;
-    });
-
-// Sugerencia que se agrega al final de cada respuesta para volver al menu.
-const MENU_HINT = 'Escribe *menú* para ver las opciones o un número del *1 al 8* para elegir una.';
-
-type MenuOption =
-  | 'info'
-  | 'schedule'
-  | 'appointment'
-  | 'faq'
-  | 'promos'
-  | 'services'
-  | 'contact'
-  | 'advisor';
-
-// Mapa numero -> opcion (menú principal).
-const MENU_OPTION_BY_NUMBER: Record<string, MenuOption> = {
-  '1': 'info',
-  '2': 'schedule',
-  '3': 'appointment',
-  '4': 'faq',
-  '5': 'promos',
-  '6': 'services',
-  '7': 'contact',
-  '8': 'advisor',
-};
-
-// Mapa palabra clave -> opcion (para quien prefiere escribir en vez de numerar).
-const MENU_OPTION_KEYWORDS: { option: MenuOption; keywords: string[] }[] = [
-  { option: 'advisor', keywords: ['asesor', 'hablar con alguien', 'hablar con una persona'] },
-  {
-    option: 'info',
-    keywords: [
-      'informacion',
-      'info',
-      'conocer',
-      'sobre',
-      'nosotros',
-      'clinica',
-      'acerca',
-      'quienes',
-    ],
-  },
-  { option: 'schedule', keywords: SCHEDULE_KEYWORDS },
-  { option: 'appointment', keywords: APPOINTMENT_KEYWORDS },
-  { option: 'faq', keywords: FAQ_KEYWORDS },
-  { option: 'promos', keywords: PROMOTIONS_KEYWORDS },
-  { option: 'services', keywords: SERVICES_KEYWORDS },
-  { option: 'contact', keywords: CONTACT_KEYWORDS },
-];
-
-// Resuelve la opcion elegida por el cliente, ya sea por numero ("1") o por
-// palabra clave ("horario"). Devuelve null si no coincide con ninguna opcion.
-const resolveMenuOption = (normalizedMessage: string): MenuOption | null => {
-  const digits = normalizedMessage.replace(/\D+/g, '');
-  const hasLetters = /[a-z]/.test(normalizedMessage);
-
-  if (!hasLetters && digits.length === 1 && MENU_OPTION_BY_NUMBER[digits]) {
-    return MENU_OPTION_BY_NUMBER[digits];
-  }
-
-  const matched = MENU_OPTION_KEYWORDS.find(({ keywords }) =>
-    includesAnyKeyword(normalizedMessage, keywords),
-  );
-
-  return matched?.option ?? null;
-};
-
-const buildMenuMessage = (): string =>
-  [
-    `🦷 *${CLINIC_NAME}*`,
-    '',
-    '¡Hola! Soy el asistente virtual de la clínica. 😊',
-    'Elige una opción escribiendo su *número*:',
-    '',
-    '1️⃣ Conoce la clínica',
-    '2️⃣ Horarios de atención 🕐',
-    '3️⃣ Agendar una cita 📅',
-    '4️⃣ Preguntas frecuentes ❓',
-    '5️⃣ Promociones 🎁',
-    '6️⃣ Servicios 🦷',
-    '7️⃣ Ubicación y contacto 📍',
-    '8️⃣ Hablar con un asesor',
-    '',
-    MENU_HINT,
-  ].join('\n');
-
-// Bienvenida: enviamos la imagen principal (hero) y despues el menú de opciones.
-const buildWelcomeMessages = (
-  business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  const messages: ChatbotOutgoingMessage[] = [];
-
-  if (business.heroImage) {
-    messages.push({ media: business.heroImage });
-  }
-
-  messages.push(buildMenuMessage());
-
-  return messages;
-};
-
-// Opcion 1: informacion de la clínica (about_sections) + imagenes de galeria.
-const buildInfoMessages = (
-  business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  const messages: ChatbotOutgoingMessage[] = [
-    `ℹ️ *Sobre ${CLINIC_SHORT_NAME}*`,
-  ];
-  const about = business.about;
-
-  if (about?.description) {
-    messages.push(
-      about.title
-        ? `*${compactText(about.title)}*\n${compactText(about.description)}`
-        : compactText(about.description),
-    );
-  } else {
-    messages.push('Pronto agregaremos mas informacion sobre la clinica.');
-  }
-
-  business.galleryImages
-    .slice(0, 3)
-    .forEach((image) => messages.push({ media: image }));
-
-  messages.push(MENU_HINT);
-
-  return messages;
-};
-
-// Opcion 2: horarios de atencion (working_hours).
-const buildScheduleMessage = (
-  business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  const lines = buildScheduleLines(business);
-
-  if (!lines.length) {
-    return ['🕐 Todavia no tengo un horario configurado.', MENU_HINT];
-  }
-
-  return ['🕐 *Horarios de atención*', ...lines, MENU_HINT];
-};
-
-// Opcion 3: agendar cita, redirigiendo al flujo de citas de la app.
-const buildAppointmentMessage = (): ChatbotOutgoingMessage[] => {
-  const url = `${APP_BASE_URL}/citas`;
-
-  const lines = [
-    '📅 *Agenda tu cita*',
-    `Abre el formulario para registrar tu cita: ${url}\nSelecciona un servicio o promoción, consulta las fechas y horarios disponibles y completa tus datos para confirmar la reserva.`,
-    `La Ley Federal de Protección de Datos Personales en Posesión de los Particulares protege tus datos personales. Consulta nuestro aviso de privacidad completo aquí: ${APP_BASE_URL}/politica-de-uso-y-privacidad`,
-    'Si necesitas comunicarte con un asesor, escribe *8*.',
-    MENU_HINT,
-  ];
-  return [lines.join('\n\n')];
-};
-
-// Opcion 4: preguntas frecuentes (faq_items).
-const buildFaqMessage = (
-  business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  if (!business.faqs.length) {
-    return ['❓ Todavia no tengo preguntas frecuentes cargadas.', MENU_HINT];
-  }
-
-  return [
-    '❓ *Preguntas frecuentes*',
-    ...business.faqs
-      .slice(0, 6)
-      .map(
-        (faq) => `• *${compactText(faq.question)}*\n${compactText(faq.answer)}`,
-      ),
-    MENU_HINT,
-  ];
-};
-
-import {
-  formatDurationHours,
-} from "@/lib/duration";
-
-// Opciones 5 y 6: una ficha de WhatsApp por promoción o servicio.
-const buildCatalogMessage = (
-  business: ChatbotBusinessData,
-  section: 'promotions' | 'services',
-): ChatbotOutgoingMessage[] => {
-  const items = business[section];
-  const promos = section === 'promotions';
-  if (!items.length) {
-    const empty = promos ? 'Por ahora no hay promociones activas.' : 'Por ahora no hay servicios publicados.';
-    return [`${empty}\n\n${MENU_HINT}`];
-  }
-
-  return items.map((item, index) => {
-    const body = [
-      `*${compactText(item.title)}*`,
-      compactText(item.description),
-      item.price != null && `Precio: $${item.price}`,
-      'discountPrice' in item && item.discountPrice != null && `Precio promocional: $${item.discountPrice}`,
-      item.durationMinutes != null &&
-        `Duración: ${formatDurationHours(item.durationMinutes)}`,
-      item.targetAudience && `Dirigido a: ${item.targetAudience}`,
-      'validUntil' in item && item.validUntil && `Válida hasta: ${item.validUntil}`,
-      index === items.length - 1 && `\n${MENU_HINT}`,
-    ].filter(Boolean).join('\n');
-
-    return item.image ? { body, media: item.image } : { body };
-  });
-};
-
-// Opcion 7: ubicacion y contacto (contact_sections).
-const buildContactMessage = (
-  business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  const contact = business.contact;
-  const lines = [
-    contact?.address ? `📍 Dirección: ${contact.address}` : '',
-    contact?.phone ? `📞 Teléfono: ${contact.phone}` : '',
-    contact?.email ? `✉️ Correo: ${contact.email}` : '',
-    contact?.instagram ? `📸 Instagram: ${contact.instagram}` : '',
-    contact?.facebook ? `👍 Facebook: ${contact.facebook}` : '',
-  ].filter(Boolean);
-
-  if (!lines.length) {
-    return ['📍 Todavia no tengo informacion de contacto cargada.', MENU_HINT];
-  }
-
-  return ['📍 *Ubicación y contacto*', ...lines, MENU_HINT];
-};
-
-// Intenta responder directamente si el mensaje coincide con alguna pregunta
-// frecuente (comparando palabras significativas de la pregunta).
-const findFaqAnswer = (
-  business: ChatbotBusinessData,
-  normalizedMessage: string,
-): string | null => {
-  const faq = business.faqs.find((entry) =>
-    normalizeText(entry.question)
-      .split(/\s+/)
-      .filter((token) => token.length >= 5)
-      .some((token) => normalizedMessage.includes(token)),
-  );
-
-  return faq ? compactText(faq.answer) : null;
-};
-
-const buildFallbackMessage = (): ChatbotOutgoingMessage[] => [
-  '🤔 No encontré una respuesta exacta para eso.',
-  MENU_HINT,
-];
-
-// Devuelve los mensajes correspondientes a la opcion elegida.
-const buildOptionMessages = (
-  business: ChatbotBusinessData,
-  option: MenuOption,
-): ChatbotOutgoingMessage[] => {
-  switch (option) {
-    case 'info':
-      return buildInfoMessages(business);
-    case 'schedule':
-      return buildScheduleMessage(business);
-    case 'appointment':
-      return buildAppointmentMessage();
-    case 'faq':
-      return buildFaqMessage(business);
-    case 'promos':
-      return buildCatalogMessage(business, 'promotions');
-    case 'services':
-      return buildCatalogMessage(business, 'services');
-    case 'contact':
-      return buildContactMessage(business);
-    case 'advisor': {
-      const phone = business.contact?.phone?.trim();
-      const email = business.contact?.email?.trim();
-      const channels = [
-        phone && `Llama al *${phone}*.`,
-        email && `Escribe a ${email}.`,
-      ].filter(Boolean);
-      return [[
-        '¿Necesitas atención personal?',
-        channels.length ? channels.join('\n') : 'Por ahora no hay un teléfono ni un correo de asesoría publicado. Escribe *7* para consultar los demás datos de contacto.',
-        MENU_HINT,
-      ].join('\n\n')];
-    }
-  }
 };
 
 class ChatbotRuntimeService {
@@ -704,15 +308,21 @@ class ChatbotRuntimeService {
     });
   }
 
-  private async ensureRuntimeDirectory() {
+  private async ensureRuntimeDirectory(forceNewQr: boolean) {
     await mkdir(BOT_RUNTIME_DIR, { recursive: true });
+
+    const fs = require('node:fs') as typeof import('node:fs');
+
+    // Por defecto conservamos la sesion para que el numero quede vinculado
+    // entre reinicios. Solo se borra el store cuando se pide un QR nuevo.
+    if (!forceNewQr) {
+      return;
+    }
 
     // Baileys guarda las credenciales en `${name}_sessions` (resuelto contra
     // process.cwd()). Si encuentra un store valido se conecta en silencio y
     // NUNCA emite el evento `require_action` con el QR, por eso borramos todo
     // rastro de sesion antes de arrancar.
-    const fs = require('node:fs') as typeof import('node:fs');
-
     for (const entry of fs.readdirSync(BOT_RUNTIME_DIR)) {
       if (entry.endsWith('_sessions') || entry.endsWith('.qr.png')) {
         fs.rmSync(path.join(BOT_RUNTIME_DIR, entry), {
@@ -852,40 +462,18 @@ class ChatbotRuntimeService {
         }
 
         const config = await getChatbotRuntimeConfigByUserId(ownerUserId);
-        const business = config.business;
-        const normalizedMessage = normalizeText(ctx.body);
-        const hasWelcomed = methods.state.get<boolean>('hasWelcomed');
+        const hasWelcomed = Boolean(methods.state.get<boolean>('hasWelcomed'));
 
-        // Primer contacto, saludo o peticion de menú: mostramos la bienvenida
-        // (con imagen) y el menú de opciones numeradas.
-        if (
-          !hasWelcomed ||
-          !normalizedMessage ||
-          includesAnyKeyword(normalizedMessage, GREETING_KEYWORDS) ||
-          includesAnyKeyword(normalizedMessage, MENU_KEYWORDS)
-        ) {
-          await methods.state.update({ hasWelcomed: true });
-          await methods.flowDynamic(buildWelcomeMessages(business));
-          return;
+        // Toda la logica de menu/keywords vive en `@/lib/chatbot/flows` para
+        // que este mismo flujo se use tanto aqui (Baileys) como en el webhook
+        // de Meta Cloud API.
+        const reply = buildReply(config.business, ctx.body ?? '', hasWelcomed);
+
+        if (reply.hasWelcomed !== hasWelcomed) {
+          await methods.state.update({ hasWelcomed: reply.hasWelcomed });
         }
 
-        // El cliente eligio una opcion (por número o palabra clave).
-        const option = resolveMenuOption(normalizedMessage);
-
-        if (option) {
-          await methods.flowDynamic(buildOptionMessages(business, option));
-          return;
-        }
-
-        // Respuesta directa si el mensaje coincide con una pregunta frecuente.
-        const faqAnswer = findFaqAnswer(business, normalizedMessage);
-
-        if (faqAnswer) {
-          await methods.flowDynamic([faqAnswer, MENU_HINT]);
-          return;
-        }
-
-        await methods.flowDynamic(buildFallbackMessage());
+        await methods.flowDynamic(reply.messages);
       });
   }
 
@@ -893,27 +481,21 @@ class ChatbotRuntimeService {
     return deps
       .addKeyword(deps.EVENTS.MEDIA)
       .addAction((_ctx, methods) => this.guardBotOff(methods))
-      .addAnswer(
-        'Gracias por enviar un archivo. Por ahora me entiendo mejor con mensajes de texto. Si quieres, escribe tu consulta y te ayudo enseguida.',
-      );
+      .addAnswer(MEDIA_REPLY_TEXTS.media);
   }
 
   private createDocumentFlow(deps: BuilderBotDependencies) {
     return deps
       .addKeyword(deps.EVENTS.DOCUMENT)
       .addAction((_ctx, methods) => this.guardBotOff(methods))
-      .addAnswer(
-        'Recibi tu documento. Para responderte mejor, escribe tambien tu consulta en texto.',
-      );
+      .addAnswer(MEDIA_REPLY_TEXTS.document);
   }
 
   private createVoiceNoteFlow(deps: BuilderBotDependencies) {
     return deps
       .addKeyword(deps.EVENTS.VOICE_NOTE)
       .addAction((_ctx, methods) => this.guardBotOff(methods))
-      .addAnswer(
-        'Recibi tu nota de voz. En este flujo inicial me manejo mejor con texto, asi que puedes escribir tu consulta y sigo contigo.',
-      );
+      .addAnswer(MEDIA_REPLY_TEXTS.voice);
   }
 
   // Flujo de la librería "turn off for everyone": al recibir el keyword
@@ -979,11 +561,23 @@ class ChatbotRuntimeService {
 
     return {
       ...this.state,
+      // Se recalcula en cada lectura por si el estado persistido es anterior
+      // a la introduccion del campo `provider`.
+      provider: resolveChatbotProvider(),
       instructions: [...this.state.instructions],
     };
   }
 
-  public async start(ownerUserId: string): Promise<ChatbotRuntimeState> {
+  public async start(
+    ownerUserId: string,
+    options: { forceNewQr?: boolean } = {},
+  ): Promise<ChatbotRuntimeState> {
+    // En produccion no se arranca Baileys: el canal es WhatsApp Cloud API y
+    // los mensajes llegan por el webhook. Solo validamos la configuracion.
+    if (resolveChatbotProvider() === 'meta') {
+      return this.startMeta(ownerUserId);
+    }
+
     if (this.startingPromise) {
       return this.startingPromise;
     }
@@ -1003,7 +597,10 @@ class ChatbotRuntimeService {
       return this.getState();
     }
 
-    this.startingPromise = this.startInternal(ownerUserId)
+    this.startingPromise = this.startInternal(
+      ownerUserId,
+      shouldForceNewQr(options.forceNewQr),
+    )
       .catch((error) => {
         const errorMessage =
           error instanceof Error
@@ -1022,12 +619,13 @@ class ChatbotRuntimeService {
 
   private async startInternal(
     ownerUserId: string,
+    forceNewQr: boolean,
   ): Promise<ChatbotRuntimeState> {
     if (this.provider || this.bot) {
       await this.teardown();
     }
 
-    await this.ensureRuntimeDirectory();
+    await this.ensureRuntimeDirectory(forceNewQr);
     const deps = await loadBuilderBotDependencies();
 
     this.botOffForEveryone = false;
@@ -1054,9 +652,11 @@ class ChatbotRuntimeService {
       name: BOT_INSTANCE_NAME,
       writeMyself: 'none',
       ...(waVersion ? { version: waVersion } : {}),
-      // Desactivar store de credenciales paraforzar la generacion de QR en cada inicio
-      // Esto evita que el bot se conecte silenciosamente usando credenciales guardadas
-      useBaileysStore: false,
+      // Por defecto se conserva el store de credenciales para que la sesion
+      // sobreviva a los reinicios en desarrollo. Solo se desactiva cuando se
+      // pide expresamente un QR nuevo (forceNewQr), asi se vuelve a vincular
+      // sin conectar en silencio con credenciales guardadas.
+      useBaileysStore: !forceNewQr,
     });
 
     this.bindProviderEvents(adapterProvider);
@@ -1100,10 +700,81 @@ class ChatbotRuntimeService {
     return this.getState();
   }
 
+  // Arranque en modo Meta (produccion): no hay socket ni QR, solo validamos
+  // las credenciales y reflejamos el flag de encendido guardado en Supabase.
+  private async startMeta(ownerUserId: string): Promise<ChatbotRuntimeState> {
+    const missing = getMissingMetaConfig();
+    const lastEventAt = new Date().toISOString();
+
+    if (missing.length) {
+      const message = `Faltan variables de entorno de Meta Cloud API: ${missing.join(', ')}`;
+      this.state = {
+        ...INITIAL_STATE,
+        status: 'error',
+        enabled: false,
+        ownerUserId,
+        instructions: missing,
+        lastError: message,
+        lastEventAt,
+      };
+      this.persistState();
+      return this.getState();
+    }
+
+    if (!isMetaConfigured()) {
+      // Defensa extra: getMissingMetaConfig ya cubre los campos requeridos.
+      this.state = {
+        ...INITIAL_STATE,
+        status: 'error',
+        enabled: false,
+        ownerUserId,
+        lastError: 'Configuracion de Meta Cloud API incompleta.',
+        lastEventAt,
+      };
+      this.persistState();
+      return this.getState();
+    }
+
+    // Reactivar el asistente: limpiamos el flag de apagado en Supabase.
+    await setBotOff(ownerUserId, false);
+
+    this.state = {
+      ...INITIAL_STATE,
+      status: 'connected',
+      enabled: true,
+      ownerUserId,
+      instructions: [
+        'WhatsApp Cloud API (Meta) activo. Los mensajes entrantes se procesan por el webhook.',
+      ],
+      lastEventAt,
+    };
+    this.persistState();
+    return this.getState();
+  }
+
   // Apaga el bot para todos sin desconectar WhatsApp: el provider de Baileys no
   // expone un stop real, así que marcamos el flag global para que los flujos
   // ignoren los mensajes entrantes.
-  public async stop(): Promise<ChatbotRuntimeState> {
+  public async stop(ownerUserId?: string): Promise<ChatbotRuntimeState> {
+    // En modo Meta no hay instancia que apagar: el flag vive en Supabase para
+    // que lo lean todas las invocaciones del webhook.
+    if (resolveChatbotProvider() === 'meta') {
+      const userId = ownerUserId ?? this.state.ownerUserId;
+
+      if (userId) {
+        await setBotOff(userId, true);
+      }
+
+      this.updateState({
+        status: 'stopped',
+        enabled: false,
+        instructions: ['Asistente apagado.'],
+        lastError: null,
+      });
+
+      return this.getState();
+    }
+
     await this.setBotOffForEveryone(true);
 
     this.updateState({
