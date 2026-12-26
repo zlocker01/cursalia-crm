@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, Upload } from 'lucide-react';
 import { galleryItemFormSchema } from '@/schemas/gallerySchemas/galleryItemSchema';
@@ -274,17 +275,21 @@ export default function AddGalleryItemModal({
             >
               Categoría
             </label>
-            <select
-              id="category"
-              {...register('category')}
-              className="mt-1 block w-full rounded-md border-blushLight shadow-sm focus:border-primary focus:ring-primary sm:text-sm bg-card text-text"
+            <Select
+              onValueChange={(value) => setValue('category', value)}
+              defaultValue={categories[0]}
             >
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((cat) => (
+                  <SelectItem key={cat} value={cat}>
+                    {cat}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {errors.category && (
               <p className="mt-1 text-sm text-red-600">
                 {errors.category.message}
