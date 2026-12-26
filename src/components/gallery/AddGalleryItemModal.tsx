@@ -276,7 +276,6 @@ export default function AddGalleryItemModal({
               Categoría
             </label>
             <Select
-              onValueChange={(value) => setValue('category', value)}
               defaultValue={categories[0]}
             >
               <SelectTrigger>
