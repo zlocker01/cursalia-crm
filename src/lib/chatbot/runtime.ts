@@ -610,6 +610,18 @@ class ChatbotRuntimeService {
     resolve?.();
   }
 
+  // Esperas activas de "conexion establecida": se usan para mantener viva la
+  // funcion de Vercel mientras el usuario escanea el QR.
+  private readyWaiters: Array<() => void> = [];
+
+  private signalReady() {
+    const waiters = this.readyWaiters;
+    this.readyWaiters = [];
+    for (const waiter of waiters) {
+      waiter();
+    }
+  }
+
   private updateState(partialState: Partial<ChatbotRuntimeState>) {
     this.state = {
       ...this.state,
@@ -755,6 +767,7 @@ class ChatbotRuntimeService {
     provider.on('ready', () => {
       this.connectionStatus = 'connected';
       this.signalFirstEvent();
+      this.signalReady();
 
       if (this.botOffForEveryone) {
         return;
@@ -816,6 +829,7 @@ class ChatbotRuntimeService {
 
       this.setError(instructions.join(' '), instructions);
       this.signalFirstEvent();
+      this.signalReady();
     });
   }
 
@@ -936,6 +950,24 @@ class ChatbotRuntimeService {
       .addAnswer(
         'Listo. El asistente quedo desactivado para todos. Envia "botoff" de nuevo para reactivarlo.',
       );
+  }
+
+  // Mantiene la peticion abierta hasta que WhatsApp confirme la vinculacion
+  // (o agote el tiempo). Se usa con `after()` para que Vercel no congele la
+  // instancia mientras el usuario escanea el QR.
+  public waitForConnection(timeoutMs = 60_000): Promise<void> {
+    if (this.connectionStatus === 'connected') {
+      return Promise.resolve();
+    }
+
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, timeoutMs);
+      this.readyWaiters.push(done);
+    });
   }
 
   public getState(): ChatbotRuntimeState {
@@ -1100,6 +1132,8 @@ class ChatbotRuntimeService {
       this.connectionStatus = 'starting';
       this.lastQrDataUrl = null;
       this.resolveFirstEvent = null;
+      // Libera las esperas de conexion pendientes al desmontar.
+      this.signalReady();
       this.state = {
         ...INITIAL_STATE,
         lastEventAt: new Date().toISOString(),
