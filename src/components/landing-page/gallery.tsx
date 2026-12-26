@@ -72,7 +72,7 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
                 <TabsTrigger
                   key={cat.id}
                   value={cat.id}
-                  className="flex flex-col items-center justify-center py-2 px-1 text-xs sm:text-sm bg-gold hover:bg-goldHover rounded-2xl"
+                  className="flex flex-col items-center justify-center py-2 px-1 text-xs sm:text-sm bg-gold hover:bg-goldHover rounded-2xl dark:bg-darkGold dark:hover:bg-amber-600 dark:text-darkText"
                 >
                   <span>{cat.label}</span>
                 </TabsTrigger>
@@ -166,8 +166,8 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
                     </CarouselItem>
                   ))}
                 </CarouselContent>
-                <CarouselPrevious className="bg-gold text-black hover:bg-amber-400 border-gold absolute left-2 top-1/2 -translate-y-1/2 !-left-auto !-right-auto !-translate-x-0 z-10" />
-                <CarouselNext className="bg-gold text-black hover:bg-amber-400 border-gold absolute right-2 top-1/2 -translate-y-1/2 !-left-auto !-right-auto !translate-x-0 z-10" />
+                <CarouselPrevious className="dark:bg-darkGold dark:hover:bg-amber-600 dark:text-darkText bg-gold text-black hover:bg-amber-400 border-gold absolute left-2 top-1/2 -translate-y-1/2 !-left-auto !-right-auto !-translate-x-0 z-10" />
+                <CarouselNext className="dark:bg-darkGold dark:hover:bg-amber-600 dark:text-darkText bg-gold text-black hover:bg-amber-400 border-gold absolute right-2 top-1/2 -translate-y-1/2 !-left-auto !-right-auto !translate-x-0 z-10" />
               </Carousel>
             ) : (
               <div className="text-center py-12">
