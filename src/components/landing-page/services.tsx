@@ -2,7 +2,13 @@
 
 import { useState } from 'react';
 import useSWR from 'swr';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Card,
   CardContent,
@@ -144,28 +150,33 @@ export default function Services({ landingId }: { landingId: string }) {
           </p>
         </div>
 
-        <Tabs
-          defaultValue="all"
-          value={category}
-          onValueChange={setCategory}
-          className="w-full"
-        >
-          <div className="flex justify-center mb-28 md:mb-14">
-            <TabsList className="grid h-auto grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 w-full max-w-5xl">
-              {serviceCategories.map((cat) => (
-                <TabsTrigger
-                  key={cat.id}
-                  value={cat.id}
-                  className="flex flex-col items-center justify-center gap-1 py-3 px-2 h-auto min-h-16 text-xs sm:text-sm whitespace-normal text-center leading-tight"
-                >
-                  {cat.Icon && <cat.Icon className="h-4 w-4 shrink-0" />}
-                  <span>{cat.label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
+        <div className="w-full">
+          <div className="flex justify-center mb-8 md:mb-14">
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger
+                className="w-full max-w-md h-12 text-sm sm:text-base"
+                aria-label="Filtrar servicios por categoría"
+              >
+                <SelectValue placeholder="Selecciona una categoría" />
+              </SelectTrigger>
+              <SelectContent className="max-h-80">
+                {serviceCategories.map((cat) => (
+                  <SelectItem
+                    key={cat.id}
+                    value={cat.id}
+                    className="flex items-center gap-2"
+                  >
+                    <span className="flex items-center gap-2">
+                      {cat.Icon && <cat.Icon className="h-4 w-4 shrink-0" />}
+                      <span>{cat.label}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
-          <TabsContent value={category} className="mt-6">
+          <div className="mt-6">
             {filteredServices.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">
@@ -266,8 +277,8 @@ export default function Services({ landingId }: { landingId: string }) {
                 <CarouselNext className="right-0 translate-x-4" />
               </Carousel>
             )}
-          </TabsContent>
-        </Tabs>
+          </div>
+        </div>
       </div>
     </section>
   );
