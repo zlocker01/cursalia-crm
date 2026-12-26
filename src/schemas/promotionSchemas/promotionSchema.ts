@@ -22,10 +22,10 @@ export const promotionItemSchema = z.object({
   category: z.enum(serviceCategories, {
     required_error: 'Por favor selecciona una categoría',
   }),
-  duration_minutes: z
+  duration_hours: z
     .number()
-    .min(10, 'La duración debe ser de al menos 10 minutos')
-    .max(1440, 'La duración no puede ser mayor a 24 horas')
+    .min(0.25, 'La duración debe ser de al menos 0.25 horas')
+    .max(24, 'La duración no puede ser mayor a 24 horas')
     .optional()
     .nullable(),
   sessions_count: z.number().min(1, 'Debe haber al menos 1 sesión'),

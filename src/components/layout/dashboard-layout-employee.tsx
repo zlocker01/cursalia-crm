@@ -361,7 +361,7 @@ export function DashboardLayoutEmployee({
       icon: Calendar,
     },
     {
-      title: 'Pacientes',
+      title: 'Alumnos',
       href: '/session/employee/clients',
       icon: Users,
     },
@@ -388,7 +388,7 @@ export function DashboardLayoutEmployee({
     <div className="flex min-h-screen flex-col md:flex-row bg-background text-foreground transition-colors duration-300">
       {/* Desktop Sidebar */}
       <div className="hidden w-64 flex-col border-r bg-blushLight dark:bg-card md:flex">
-        <div className="flex h-28 items-center border-b px-4">
+        <div className="flex h-44 items-center border-b px-4">
           <Link
             href="/session/employee/calendar"
             className="flex w-full items-center justify-center gap-2 font-semibold font-serif"
@@ -396,12 +396,12 @@ export function DashboardLayoutEmployee({
             <img
               src="/landing-page/logo.webp"
               alt="Cursalia - Experiencias Gastronómicas"
-              className="h-24 w-auto object-contain hidden dark:block"
+              className="h-40 w-auto max-w-full object-contain hidden dark:block"
             />
             <img
               src="/landing-page/logoDark.webp"
               alt="Cursalia - Experiencias Gastronómicas"
-              className="h-24 w-auto object-contain dark:hidden"
+              className="h-40 w-auto max-w-full object-contain dark:hidden"
             />
           </Link>
         </div>
@@ -454,12 +454,12 @@ export function DashboardLayoutEmployee({
                 <img
                   src="/landing-page/logo.webp"
                   alt="Cursalia - Experiencias Gastronómicas"
-                  className="h-24 w-auto object-contain hidden dark:block"
+                  className="h-36 w-auto max-w-full object-contain hidden dark:block"
                 />
                 <img
                   src="/landing-page/logoDark.webp"
                   alt="Cursalia - Experiencias Gastronómicas"
-                  className="h-24 w-auto object-contain dark:hidden"
+                  className="h-36 w-auto max-w-full object-contain dark:hidden"
                 />
               </Link>
             </SheetTitle>

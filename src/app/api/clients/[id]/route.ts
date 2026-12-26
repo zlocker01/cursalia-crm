@@ -41,7 +41,7 @@ export async function DELETE(
 
   if (!clientId || clientId === 'undefined') {
     return NextResponse.json(
-      { message: 'Falta el ID del paciente.' },
+      { message: 'Falta el ID del alumno.' },
       { status: 400 },
     );
   }
@@ -70,7 +70,7 @@ export async function DELETE(
     if (softError) {
       return NextResponse.json(
         {
-          message: 'No se pudo eliminar el paciente.',
+          message: 'No se pudo eliminar el alumno.',
           details: softError.message,
         },
         { status: 500 },
@@ -78,13 +78,13 @@ export async function DELETE(
     }
 
     return NextResponse.json({
-      message: 'Paciente eliminado correctamente.',
+      message: 'Alumno eliminado correctamente.',
     });
   } catch (e) {
     const message =
       e instanceof Error ? e.message : 'Error interno del servidor.';
     return NextResponse.json(
-      { message: 'No se pudo eliminar el paciente.', details: message },
+      { message: 'No se pudo eliminar el alumno.', details: message },
       { status: 500 },
     );
   }

@@ -22,7 +22,6 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
-import { Plus } from 'lucide-react';
 import type { Client } from '@/interfaces/client/Client';
 import {
   AlertDialog,
@@ -67,13 +66,11 @@ function useClientAppointments(clientId: string) {
 interface ClientDetailsProps {
   client: Client;
   onDeleteSuccess?: (clientId: Client['id']) => void;
-  onNewAppointmentClick?: () => void;
 }
 
 export function ClientDetails({
   client,
   onDeleteSuccess,
-  onNewAppointmentClick,
 }: ClientDetailsProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState('info');
@@ -84,7 +81,7 @@ export function ClientDetails({
     return (
       <div className="flex flex-col items-center justify-center h-64 text-center text-muted-foreground">
         <User className="h-12 w-12 mb-4 opacity-20" />
-        <p>Selecciona un paciente para ver sus detalles</p>
+        <p>Selecciona un alumno para ver sus detalles</p>
       </div>
     );
   }
@@ -111,20 +108,20 @@ export function ClientDetails({
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        throw new Error('Error al actualizar el paciente');
+        throw new Error('Error al actualizar el alumno');
       }
       setIsEditing(false);
       toast({
-        title: 'Paciente actualizado',
+        title: 'Alumno actualizado',
         description:
-          'La información del paciente ha sido actualizada correctamente.',
+          'La información del alumno ha sido actualizada correctamente.',
         variant: 'success',
       });
       // Consider re-fetching or updating client data in parent state if needed
     } catch (error) {
       toast({
         title: 'Error',
-        description: 'No se pudo actualizar el paciente.',
+        description: 'No se pudo actualizar el alumno.',
         variant: 'destructive',
       });
     }
@@ -142,12 +139,12 @@ export function ClientDetails({
           errorData.message ||
             errorData.error ||
             errorData.details ||
-            'Error al eliminar el paciente',
+            'Error al eliminar el alumno',
         );
       }
       toast({
-        title: 'Paciente eliminado',
-        description: `El paciente ${client.name} ha sido eliminado correctamente.`,
+        title: 'Alumno eliminado',
+        description: `El alumno ${client.name} ha sido eliminado correctamente.`,
         variant: 'success',
       });
       setIsDeleteDialogOpen(false);
@@ -168,42 +165,65 @@ export function ClientDetails({
     setActiveTab('appointments');
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case 'Confirmada':
-        return (
-          <Badge
-            variant="confirmada"
-            className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
-          >
-            <CheckCircle className="mr-1 h-3 w-3" /> Completada
-          </Badge>
-        );
-      case 'En Proceso':
-        return (
-          <Badge
-            variant="proceso"
-            className="bg-gold/20 text-gold dark:bg-gold/30 dark:text-gold"
-          >
-            <Clock className="mr-1 h-3 w-3" /> En Proceso
-          </Badge>
-        );
-      case 'Cancelada':
-        return (
-          <Badge
-            variant="cancelada"
-            className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100"
-          >
-            <XCircle className="mr-1 h-3 w-3" /> Cancelada
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline">
-            <AlertCircle className="mr-1 h-3 w-3" /> Desconocido
-          </Badge>
-        );
+  const getStatusBadge = (appointment: any) => {
+    const status = appointment?.status;
+    const endDate = appointment?.end_datetime
+      ? new Date(appointment.end_datetime)
+      : null;
+    const hasEnded =
+      endDate !== null &&
+      !Number.isNaN(endDate.getTime()) &&
+      Date.now() >= endDate.getTime();
+
+    if (status === 'Cancelada') {
+      return (
+        <Badge
+          variant="cancelada"
+          className="bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100"
+        >
+          <XCircle className="mr-1 h-3 w-3" /> Cancelada
+        </Badge>
+      );
     }
+
+    if (hasEnded && (status === 'Confirmada' || status === 'Proceso')) {
+      return (
+        <Badge
+          variant="confirmada"
+          className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100"
+        >
+          <CheckCircle className="mr-1 h-3 w-3" /> Completada
+        </Badge>
+      );
+    }
+
+    if (status === 'Confirmada') {
+      return (
+        <Badge
+          variant="confirmada"
+          className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100"
+        >
+          <Calendar className="mr-1 h-3 w-3" /> Confirmada
+        </Badge>
+      );
+    }
+
+    if (status === 'Proceso' || status === 'En Proceso') {
+      return (
+        <Badge
+          variant="proceso"
+          className="bg-gold/20 text-gold dark:bg-gold/30 dark:text-gold"
+        >
+          <Clock className="mr-1 h-3 w-3" /> En Proceso
+        </Badge>
+      );
+    }
+
+    return (
+      <Badge variant="outline">
+        <AlertCircle className="mr-1 h-3 w-3" /> Desconocido
+      </Badge>
+    );
   };
 
   if (isEditing) {
@@ -240,7 +260,7 @@ export function ClientDetails({
         <div>
           <h3 className="text-lg font-medium">{client.name}</h3>
           <p className="text-sm text-muted-foreground">
-            Paciente desde{' '}
+            Alumno desde{' '}
             {client.registration_date &&
             !isNaN(new Date(client.registration_date).getTime())
               ? formatDate(client.registration_date)
@@ -253,7 +273,7 @@ export function ClientDetails({
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="info">Información</TabsTrigger>
           <TabsTrigger value="history">Historial</TabsTrigger>
-          <TabsTrigger value="appointments">Citas</TabsTrigger>
+          <TabsTrigger value="appointments">Clases</TabsTrigger>
         </TabsList>
         <TabsContent value="info" className="space-y-4 pt-4">
           <div className="space-y-2">
@@ -289,11 +309,11 @@ export function ClientDetails({
         <TabsContent value="history" className="pt-4">
           <div className="flex flex-col gap-2 mb-4">
             <p className="text-sm">
-              Total de citas:{' '}
+              Total de clases:{' '}
               <span className="font-semibold">{clientAppointments.length}</span>
             </p>
             <p className="text-sm">
-              Citas confirmadas:{' '}
+              Clases confirmadas:{' '}
               <span className="font-semibold">
                 {
                   clientAppointments.filter((a) => a.status === 'Confirmada')
@@ -302,7 +322,7 @@ export function ClientDetails({
               </span>
             </p>
             <p className="text-sm">
-              Citas canceladas:{' '}
+              Clases canceladas:{' '}
               <span className="font-semibold">
                 {
                   clientAppointments.filter((a) => a.status === 'Cancelada')
@@ -316,7 +336,7 @@ export function ClientDetails({
         {/* ... Citas pro cliente ... */}
         <TabsContent value="appointments" className="pt-4">
           <div className="space-y-4">
-            <h4 className="text-sm font-medium">Citas del paciente</h4>
+            <h4 className="text-sm font-medium">Clases del alumno</h4>
             {clientAppointments.length > 0 ? (
               <div className="space-y-3">
                 {clientAppointments.map((appointment) => (
@@ -334,26 +354,16 @@ export function ClientDetails({
                           )}
                         </p>
                       </div>
-                      <div>{getStatusBadge(appointment.status)}</div>
+                      <div>{getStatusBadge(appointment)}</div>
                     </div>
                   </Card>
                 ))}
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Este paciente no tiene citas registradas.
+                Este alumno no tiene clases registradas.
               </p>
             )}
-            <Button
-              size="sm"
-              className="w-full mt-2 whitespace-normal"
-              onClick={onNewAppointmentClick}
-              disabled={!onNewAppointmentClick}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              <span className="sm:hidden">Nueva cita</span>
-              <span className="hidden sm:inline">Agendar nueva cita</span>
-            </Button>
           </div>
         </TabsContent>
       </Tabs>
@@ -386,7 +396,7 @@ export function ClientDetails({
                 <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                 <AlertDialogDescription>
                   Esta acción no se puede deshacer. Esto eliminará
-                  permanentemente al paciente &quot;{client.name}&quot; de tus
+                  permanentemente al alumno &quot;{client.name}&quot; de tus
                   registros.
                 </AlertDialogDescription>
               </AlertDialogHeader>

@@ -39,6 +39,7 @@ import {
 import type { Promotion } from '@/interfaces/promotions/Promotion';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
+import { hoursToMinutes, minutesToHours } from '@/lib/duration';
 import { useToast } from '@/components/ui/use-toast';
 import {
   Form,
@@ -85,7 +86,7 @@ export function AddPromotionModal({
           description: promotion.description,
           price: promotion.price,
           discount_price: promotion.discount_price,
-          duration_minutes: promotion.duration_minutes,
+          duration_hours: minutesToHours(promotion.duration_minutes) ?? 0.5,
           category: promotion.category as any,
           valid_until: new Date(promotion.valid_until).toISOString(),
           sessions_count: (promotion as any).sessions_count || 1,
@@ -97,7 +98,7 @@ export function AddPromotionModal({
           description: '',
           price: 0,
           discount_price: 0,
-          duration_minutes: 30,
+          duration_hours: 0.5,
           category: serviceCategories[0], // Default category
           sessions_count: 1,
           target_audience: 'Para todos',
@@ -204,12 +205,13 @@ export function AddPromotionModal({
         return;
       }
 
+      const durationMinutes = hoursToMinutes(data.duration_hours);
       const promotionData = {
         title: data.title,
         description: data.description,
         price: Number(data.price),
         discount_price: Number(data.discount_price),
-        duration_minutes: Number(data.duration_minutes),
+        duration_minutes: durationMinutes,
         category: data.category,
         valid_until: new Date(data.valid_until).toISOString(),
         image: data.image,
@@ -269,7 +271,7 @@ export function AddPromotionModal({
         description: '',
         price: 0,
         discount_price: 0,
-        duration_minutes: 30,
+        duration_hours: 0.5,
         category: serviceCategories[0],
         valid_until: new Date().toISOString(),
         image: '',
@@ -295,7 +297,7 @@ export function AddPromotionModal({
         description: promotion.description,
         price: promotion.price,
         discount_price: promotion.discount_price,
-        duration_minutes: promotion.duration_minutes,
+        duration_hours: minutesToHours(promotion.duration_minutes) ?? 0.5,
         category: promotion.category as any,
         valid_until: new Date(promotion.valid_until).toISOString(),
         sessions_count: (promotion as any).sessions_count || 1,
@@ -309,7 +311,7 @@ export function AddPromotionModal({
         description: '',
         price: 0,
         discount_price: 0,
-        duration_minutes: 30,
+        duration_hours: 0.5,
         category: serviceCategories[0],
         valid_until: new Date().toISOString(),
         sessions_count: 1,
@@ -436,19 +438,23 @@ export function AddPromotionModal({
               <div className="grid grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
-                  name="duration_minutes"
+                  name="duration_hours"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Duración (minutos)</FormLabel>
+                      <FormLabel>Duración (horas)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
-                          min="0"
-                          step="15"
-                          placeholder="30"
+                          min="0.25"
+                          step="0.25"
+                          placeholder="0.5"
                           {...field}
                           onChange={(e) =>
-                            field.onChange(parseInt(e.target.value, 10) || null)
+                            field.onChange(
+                              e.target.value
+                                ? parseFloat(e.target.value)
+                                : null
+                            )
                           }
                           value={field.value ?? ''}
                         />

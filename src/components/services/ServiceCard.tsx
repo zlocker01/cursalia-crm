@@ -14,6 +14,7 @@ import {
 import { DeleteServiceButton } from './DeleteServiceButton';
 import { EditServiceModal } from './EditServiceModal';
 import type { Service } from '@/interfaces/services/Service';
+import { formatDurationHours } from '@/lib/duration';
 import { toast } from '@/components/ui/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -73,7 +74,7 @@ export function ServiceCard({
           {service.duration_minutes && (
             <div className="flex items-center text-sm text-muted-foreground">
               <Clock className="mr-2 h-4 w-4" />
-              <span>{service.duration_minutes} minutos</span>
+              <span>{formatDurationHours(service.duration_minutes)}</span>
             </div>
           )}
 

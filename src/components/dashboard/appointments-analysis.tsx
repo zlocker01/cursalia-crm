@@ -88,6 +88,8 @@ interface AppointmentsAnalysisProps {
   >;
 }
 
+import { formatDurationHours } from "@/lib/duration";
+
 export function AppointmentsAnalysis(props: AppointmentsAnalysisProps) {
   const [timeRange, setTimeRange] = useState("month");
 
@@ -137,7 +139,10 @@ export function AppointmentsAnalysis(props: AppointmentsAnalysisProps) {
         />
         <SummaryCard
           title="Duración Promedio"
-          value={`${appointmentSummary.avgDuration} min`}
+          value={
+            formatDurationHours(appointmentSummary.avgDuration) ||
+            '0 horas'
+          }
           changePercent={appointmentSummary.durationChange}
         />
       </div>

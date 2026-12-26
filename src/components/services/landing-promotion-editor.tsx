@@ -78,7 +78,7 @@ export default function LandingPromotionEditor({
       price: 0,
       discount_price: 0,
       valid_until: new Date().toISOString().split('T')[0], // Today's date
-      duration_minutes: 60,
+      duration_hours: 1,
       sessions_count: 1,
       target_audience: 'Para todos',
     };
@@ -297,22 +297,24 @@ export default function LandingPromotionEditor({
 
                   {/* Duration */}
                   <div>
-                    <Label htmlFor={`${baseId}-${field.id}-duration_minutes`}>
-                      Duración (minutos)
+                    <Label htmlFor={`${baseId}-${field.id}-duration_hours`}>
+                      Duración (horas)
                     </Label>
                     <Input
-                      id={`${baseId}-${field.id}-duration_minutes`}
+                      id={`${baseId}-${field.id}-duration_hours`}
                       type="number"
-                      {...register(`items.${index}.duration_minutes`)}
+                      min="0.25"
+                      step="0.25"
+                      {...register(`items.${index}.duration_hours`)}
                       className={
-                        errors.items?.[index]?.duration_minutes
+                        errors.items?.[index]?.duration_hours
                           ? 'border-destructive'
                           : undefined
                       }
                     />
-                    {errors.items?.[index]?.duration_minutes && (
+                    {errors.items?.[index]?.duration_hours && (
                       <p className="text-sm font-medium text-destructive">
-                        {errors.items[index]?.duration_minutes?.message}
+                        {errors.items[index]?.duration_hours?.message}
                       </p>
                     )}
                   </div>

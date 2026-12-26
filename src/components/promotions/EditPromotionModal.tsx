@@ -43,6 +43,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { hoursToMinutes, minutesToHours } from '@/lib/duration';
 
 export const promotionFormSchema = z.object({
   title: z.string().min(1, 'El título es requerido'),
@@ -55,7 +56,7 @@ export const promotionFormSchema = z.object({
   discount_price: z.coerce
     .number()
     .min(0, 'El precio con descuento debe ser mayor o igual a 0'),
-  duration_minutes: z.coerce
+  duration_hours: z.coerce
     .number()
     .min(0, 'La duración no puede ser negativa'),
   valid_until: z.date({
@@ -92,7 +93,7 @@ export function EditPromotionModal({
       description: promotion.description || '',
       price: promotion.price,
       discount_price: promotion.discount_price,
-      duration_minutes: promotion.duration_minutes,
+      duration_hours: minutesToHours(promotion.duration_minutes) ?? 0.5,
       category: promotion.category,
       valid_until: new Date(promotion.valid_until),
     },
@@ -109,7 +110,7 @@ export function EditPromotionModal({
       description: promotion.description || '',
       price: promotion.price,
       discount_price: promotion.discount_price,
-      duration_minutes: promotion.duration_minutes,
+      duration_hours: minutesToHours(promotion.duration_minutes) ?? 0.5,
       category: promotion.category,
       valid_until: new Date(promotion.valid_until),
     });
@@ -127,13 +128,15 @@ export function EditPromotionModal({
     }
 
     try {
+      const { duration_hours, ...promotionFields } = data;
       const response = await fetch(`/api/promotions/${promotion.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...data,
+          ...promotionFields,
+          duration_minutes: hoursToMinutes(duration_hours) ?? 0,
           valid_until: data.valid_until.toISOString(),
           sessions_count: Number(data.sessions_count),
         }),
@@ -268,17 +271,18 @@ export function EditPromotionModal({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={form.control}
-                name="duration_minutes"
+                name="duration_hours"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Duración (minutos)</FormLabel>
+                    <FormLabel>Duración (horas)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
                         min="0"
+                        step="0.25"
                         {...field}
                         className={
-                          form.formState.errors.duration_minutes
+                          form.formState.errors.duration_hours
                             ? 'border-red-500'
                             : ''
                         }

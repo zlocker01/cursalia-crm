@@ -321,7 +321,7 @@ export async function POST(request: NextRequest) {
         {
           success: false,
           error:
-            'El email y el teléfono coinciden con pacientes diferentes. Por favor contacta al consultorio para validar tus datos.',
+            'El email y el teléfono coinciden con alumnos diferentes. Por favor contacta al consultorio para validar tus datos.',
         },
         { status: 409 },
       );

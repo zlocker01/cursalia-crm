@@ -6,7 +6,7 @@ export const deleteClient = async (id: string): Promise<string | undefined> => {
   const { error } = await supabase.from('clients').delete().eq('id', id);
 
   if (error) {
-    const message = error.message || 'No se pudo eliminar el paciente.';
+    const message = error.message || 'No se pudo eliminar el alumno.';
 
     const looksLikeConstraint =
       /foreign key|constraint|violates|referenc/i.test(message);

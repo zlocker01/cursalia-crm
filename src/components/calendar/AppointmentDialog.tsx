@@ -26,15 +26,17 @@ export function AppointmentDialog({
   appointment,
   services,
 }: AppointmentDialogProps) {
+  const isEditing = Boolean(appointment && 'id' in appointment && appointment.id);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {appointment ? 'Editar Clase' : 'Nueva Clase'}
+            {isEditing ? 'Editar Clase' : 'Nueva Clase'}
           </DialogTitle>
           <DialogDescription>
-            {appointment
+            {isEditing
               ? 'Modifica los datos de la clase'
               : 'Completa los datos para crear una nueva clase'}
           </DialogDescription>

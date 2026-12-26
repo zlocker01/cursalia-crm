@@ -26,11 +26,11 @@ export const SideBar = () => {
   const sidebarRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
-  // Extraer el ID del paciente de la URL si existe
+  // Extraer el ID del alumno de la URL si existe
   const patientIdMatch = pathname.match(/\/pacientes\/[\w-]+\/([a-zA-Z0-9-]+)/);
   const patientIdFromPath = patientIdMatch ? patientIdMatch[1] : null;
 
-  // Determinar el ID del paciente para los enlaces del submenú
+  // Determinar el ID del alumno para los enlaces del submenú
   const currentPatientId =
     patientIdFromPath ||
     pathname
@@ -111,7 +111,7 @@ export const SideBar = () => {
   useEffect(() => {
     document.addEventListener("mousedown", handleClickOutside);
 
-    // Auto-abrir el submenú de pacientes si estamos en una sección de pacientes
+    // Auto-abrir el submenú de alumnos si estamos en una sección de alumnos
     if (isPatientSection) {
       setPatientSubmenuOpen(true);
     } else {
@@ -154,7 +154,7 @@ export const SideBar = () => {
           </div>
 
           <ul className="space-y-2 font-medium">
-            {/* Sección de Pacientes */}
+            {/* Sección de Alumnos */}
             {pathname !== "/perfil" ? (
               <li>
                 <div
@@ -168,7 +168,7 @@ export const SideBar = () => {
                 >
                   <div className="flex items-center">
                     <Users className="h-5 w-5 mr-3" />
-                    <span>Pacientes</span>
+                    <span>Alumnos</span>
                   </div>
                   {patientSubmenuOpen ? (
                     <ChevronDown className="h-4 w-4" />
@@ -177,7 +177,7 @@ export const SideBar = () => {
                   )}
                 </div>
 
-                {/* Submenú de Pacientes */}
+                {/* Submenú de Alumnos */}
                 {patientSubmenuOpen && (
                   <ul className="mt-2 ml-6 space-y-1 border-l-2 border-muted pl-4">
                     <li>
@@ -190,11 +190,11 @@ export const SideBar = () => {
                             : "text-muted-foreground hover:bg-muted hover:text-foreground",
                         )}
                       >
-                        <span>Lista de Pacientes</span>
+                        <span>Lista de Alumnos</span>
                       </Link>
                     </li>
 
-                    {/* Mostrar opciones específicas del paciente solo si hay un ID de paciente */}
+                    {/* Mostrar opciones específicas del alumno solo si hay un ID de alumno */}
                     {hasPatientId && (
                       <>
                         <li>
@@ -221,7 +221,7 @@ export const SideBar = () => {
                             )}
                           >
                             <Edit className="h-4 w-4 mr-2" />
-                            <span>Editar Paciente</span>
+                            <span>Editar Alumno</span>
                           </Link>
                         </li>
                         <li>
@@ -311,7 +311,7 @@ export const SideBar = () => {
                 >
                   <Users className="h-5 w-5 mr-3" />
                   {/* Changed text slightly for clarity when on /perfil */}
-                  <span>Ir a Pacientes</span>
+                  <span>Ir a Alumnos</span>
                 </Link>
               </li>
             )}

@@ -29,6 +29,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel';
+import { formatDurationHours } from '@/lib/duration';
 
 const fetcher = (url: string) =>
   fetch(url).then((res) => {
@@ -172,6 +173,16 @@ export default function Promotions({ landingId }: { landingId: string }) {
                                 ${promo.price}
                               </p>
                             </div>
+
+                            {/* Duration */}
+                            {promo.duration_minutes && (
+                              <div className="flex items-center gap-2 text-sm text-white/80 drop-shadow-sm">
+                                <Clock className="h-4 w-4" />
+                                <span>
+                                  {formatDurationHours(promo.duration_minutes)}
+                                </span>
+                              </div>
+                            )}
 
                             {/* Sessions */}
                             {promo.sessions_count && (

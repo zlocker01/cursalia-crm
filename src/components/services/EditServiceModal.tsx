@@ -34,12 +34,15 @@ import {
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { serviceCategories } from '@/schemas/servicesSchemas/serviceSchema';
+import { hoursToMinutes, minutesToHours } from '@/lib/duration';
 
 export const serviceFormSchema = z.object({
   title: z.string().min(1, 'El título es requerido'),
   description: z.string().optional(),
   price: z.coerce.number().min(0, 'El precio debe ser mayor o igual a 0'),
-  duration_minutes: z.coerce.number().min(1, 'La duración debe ser mayor a 0'),
+  duration_hours: z.coerce
+    .number()
+    .min(0.25, 'La duración debe ser mayor o igual a 0.25 horas'),
   category: z.string().min(1, 'La categoría es requerida'),
   sessions_count: z.coerce.number().min(1, 'Debe haber al menos 1 sesión'),
   target_audience: z.enum(['Niños', 'Adultos', 'Para todos'], {
@@ -71,7 +74,7 @@ export function EditServiceModal({
       title: service?.title || '',
       description: service?.description || '',
       price: service?.price || 0,
-      duration_minutes: service?.duration_minutes || 30,
+      duration_hours: minutesToHours(service?.duration_minutes) ?? 0.5,
       category: service?.category || serviceCategories[0],
       sessions_count: service?.sessions_count || 1,
       target_audience:
@@ -86,7 +89,7 @@ export function EditServiceModal({
       title: service.title,
       description: service.description || '',
       price: service.price,
-      duration_minutes: service.duration_minutes || 30,
+      duration_hours: minutesToHours(service.duration_minutes) ?? 0.5,
       category: service.category || serviceCategories[0],
       sessions_count: service.sessions_count || 1,
       target_audience:
@@ -97,15 +100,16 @@ export function EditServiceModal({
 
   const onSubmit = async (data: ServiceFormData) => {
     try {
+      const { duration_hours, ...serviceFields } = data;
       const response = await fetch(`/api/services/${service.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...data,
+          ...serviceFields,
           price: Number(data.price),
-          duration_minutes: Number(data.duration_minutes),
+          duration_minutes: hoursToMinutes(duration_hours),
           category: data.category,
           sessions_count: Number(data.sessions_count),
           target_audience: data.target_audience,
@@ -211,16 +215,18 @@ export function EditServiceModal({
 
               <FormField
                 control={form.control}
-                name="duration_minutes"
+                name="duration_hours"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Duración (minutos)</FormLabel>
+                    <FormLabel>Duración (horas)</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
+                        min="0.25"
+                        step="0.25"
                         {...field}
                         className={
-                          form.formState.errors.duration_minutes
+                          form.formState.errors.duration_hours
                             ? 'border-red-500'
                             : ''
                         }

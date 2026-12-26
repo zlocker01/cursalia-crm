@@ -140,7 +140,7 @@ export async function POST(req: Request) {
       if (existing?.id) {
         return NextResponse.json(
           {
-            error: "Ya existe un paciente con ese email o teléfono.",
+            error: "Ya existe un alumno con ese email o teléfono.",
             clientId: existing.id,
           },
           { status: 409 },

@@ -38,6 +38,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { hoursToMinutes } from '@/lib/duration';
 
 interface AddServiceModalProps {
   landingId: string;
@@ -64,7 +65,7 @@ export function AddServiceModal({
       title: '',
       description: '',
       price: 0,
-      duration_minutes: 15,
+      duration_hours: 0.25,
       sessions_count: 1,
       target_audience: 'Para todos',
       image: '',
@@ -152,10 +153,13 @@ export function AddServiceModal({
         return;
       }
 
+      const { duration_hours, ...serviceFields } = data;
+      const durationMinutes = hoursToMinutes(duration_hours);
+
       console.log('Enviando datos:', {
-        ...data,
+        ...serviceFields,
         price: Number(data.price),
-        duration_minutes: data.duration_minutes,
+        duration_minutes: durationMinutes,
         sessions_count: Number(data.sessions_count),
         landing_page_id: landingId,
       });
@@ -166,9 +170,9 @@ export function AddServiceModal({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...data,
+          ...serviceFields,
           price: Number(data.price),
-          duration_minutes: data.duration_minutes,
+          duration_minutes: durationMinutes,
           sessions_count: Number(data.sessions_count),
           landing_page_id: landingId,
         }),
@@ -192,7 +196,7 @@ export function AddServiceModal({
         title: '',
         description: '',
         price: 0,
-        duration_minutes: undefined,
+        duration_hours: 0.25,
         sessions_count: 1,
         target_audience: 'Para todos',
         image: '',
@@ -292,20 +296,20 @@ export function AddServiceModal({
 
                 <FormField
                   control={form.control}
-                  name="duration_minutes"
+                  name="duration_hours"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Duración (minutos)</FormLabel>
+                      <FormLabel>Duración (horas)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
-                          min="15"
-                          step="15"
-                          placeholder="15"
+                          min="0.25"
+                          step="0.25"
+                          placeholder="0.25"
                           value={field.value ?? ''}
                           onChange={(e) =>
                             field.onChange(
-                              e.target.value ? parseInt(e.target.value) : null
+                              e.target.value ? parseFloat(e.target.value) : null
                             )
                           }
                         />

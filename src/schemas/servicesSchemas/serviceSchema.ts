@@ -16,10 +16,10 @@ export const serviceFormSchema = z.object({
     .number()
     .min(0, 'El precio no puede ser negativo')
     .max(10000, 'El precio no puede ser mayor a 10,000'),
-  duration_minutes: z
+  duration_hours: z
     .number()
-    .min(10, 'La duración debe ser de al menos 10 minutos')
-    .max(1440, 'La duración no puede ser mayor a 24 horas')
+    .min(0.25, 'La duración debe ser de al menos 0.25 horas')
+    .max(24, 'La duración no puede ser mayor a 24 horas')
     .optional()
     .nullable(),
   image: z

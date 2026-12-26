@@ -10,6 +10,19 @@ import type {
   ChatbotWorkingHour,
 } from '@/interfaces/chatbot/ChatbotRuntime';
 
+const IS_READ_ONLY_SERVERLESS_RUNTIME =
+  process.env.VERCEL === '1' ||
+  Boolean(process.env.VERCEL_REGION) ||
+  Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+  process.cwd().startsWith('/var/task');
+
+// En Vercel/AWS Lambda el directorio de la app es de solo lectura. BuilderBot
+// y Baileys escriben sesiones, logs y el QR relativos a process.cwd(), así que
+// redirigimos esas escrituras al único directorio escribible: /tmp.
+if (IS_READ_ONLY_SERVERLESS_RUNTIME && process.cwd() !== '/tmp') {
+  (process as unknown as { cwd: () => string }).cwd = () => '/tmp';
+}
+
 const BOT_RUNTIME_DIR = path.join(process.cwd(), '.whatsapp-bot', 'runtime');
 const BOT_INSTANCE_NAME = '.whatsapp-bot/runtime/dentista-crm';
 // Puerto del servidor HTTP interno de BuilderBot. Debe ser distinto al del
@@ -458,6 +471,10 @@ const buildFaqMessage = (
   ];
 };
 
+import {
+  formatDurationHours,
+} from "@/lib/duration";
+
 // Opciones 5 y 6: una ficha de WhatsApp por promoción o servicio.
 const buildCatalogMessage = (
   business: ChatbotBusinessData,
@@ -476,7 +493,8 @@ const buildCatalogMessage = (
       compactText(item.description),
       item.price != null && `Precio: $${item.price}`,
       'discountPrice' in item && item.discountPrice != null && `Precio promocional: $${item.discountPrice}`,
-      item.durationMinutes != null && `Duración: ${item.durationMinutes} min`,
+      item.durationMinutes != null &&
+        `Duración: ${formatDurationHours(item.durationMinutes)}`,
       item.targetAudience && `Dirigido a: ${item.targetAudience}`,
       'validUntil' in item && item.validUntil && `Válida hasta: ${item.validUntil}`,
       index === items.length - 1 && `\n${MENU_HINT}`,

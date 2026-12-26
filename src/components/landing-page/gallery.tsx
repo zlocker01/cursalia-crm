@@ -55,7 +55,7 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
           <p className="text-muted-foreground max-w-2xl mx-auto">
             Explora algunos de nuestros mejores trabajos odontológicos. Cada
             imagen refleja nuestro compromiso con la salud bucal, la estética y
-            la satisfacción de nuestros pacientes.
+            la satisfacción de nuestros alumnos.
           </p>
           */}
         </div>

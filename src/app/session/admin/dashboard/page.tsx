@@ -37,6 +37,7 @@ import type {
   HeatmapData,
   PopularServiceData,
 } from '@/interfaces/dashboard';
+import { formatDurationHours } from '@/lib/duration';
 
 function monthLabel(d: Date) {
   return d.toLocaleString('es-ES', { month: 'short' }).replace('.', '');
@@ -580,7 +581,8 @@ function computePopularServicesData(
         service: svc?.title || `Servicio ${id}`,
         appointments: count,
         growth: growthFormatted,
-        avgDuration: `${avg || svc?.duration_minutes || 0} min`,
+        avgDuration:
+          formatDurationHours(avg || svc?.duration_minutes || 0) || '0 horas',
       };
     }
   );
@@ -811,13 +813,13 @@ export default async function DashboardPage() {
 
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Resumen rápido</h2>
-        <InfoDialog description="Aquí ves un resumen rápido: cuántos pacientes tienes, cuántos vuelven y cuánto valor genera cada uno en promedio.">
+        <InfoDialog description="Aquí ves un resumen rápido: cuántos alumnos tienes, cuántos vuelven y cuánto valor genera cada uno en promedio.">
           Resumen rápido
         </InfoDialog>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <SummaryCard
-          title="Pacientes Totales"
+          title="Alumnos Totales"
           value={clientSummary.total}
           changePercent={clientSummary.growthPercent}
           icon={<Users className="h-4 w-4 text-muted-foreground" />}
@@ -828,7 +830,7 @@ export default async function DashboardPage() {
           changePercent={clientSummary.retentionGrowth}
         />
         <SummaryCard
-          title="Valor Promedio Paciente"
+          title="Valor Promedio Alumno"
           value={`$${clientSummary.avgValue}`}
           changePercent={clientSummary.avgValueGrowth}
         />
@@ -867,12 +869,12 @@ export default async function DashboardPage() {
         <div>
           <div className="flex items-center justify-between gap-2 mb-2">
             <h3 className="text-lg font-semibold">Métricas Generales</h3>
-            <InfoDialog description="Aquí ves, mes a mes, cuántas citas, ingresos y pacientes has tenido, para comparar meses fuertes y meses más tranquilos.">
+            <InfoDialog description="Aquí ves, mes a mes, cuántas citas, ingresos y alumnos has tenido, para comparar meses fuertes y meses más tranquilos.">
               Métricas generales
             </InfoDialog>
           </div>
           <p className="text-sm text-muted-foreground mb-4">
-            Resumen de citas, pacientes e ingresos
+            Resumen de citas, alumnos e ingresos
           </p>
           <MetricsOverviewChart data={metricsData} />
         </div>
@@ -926,13 +928,13 @@ export default async function DashboardPage() {
           <CardHeader>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <CardTitle>Resumen de Pacientes</CardTitle>
+                <CardTitle>Resumen de Alumnos</CardTitle>
                 <CardDescription>
-                  Distribución de pacientes por categoría
+                  Distribución de alumnos por categoría
                 </CardDescription>
               </div>
-              <InfoDialog description="Divide a tus pacientes en nuevos, recurrentes e inactivos para que veas quién sigue viniendo y quién hace tiempo que no agenda.">
-                Resumen de pacientes
+              <InfoDialog description="Divide a tus alumnos en nuevos, recurrentes e inactivos para que veas quién sigue viniendo y quién hace tiempo que no agenda.">
+                Resumen de alumnos
               </InfoDialog>
             </div>
           </CardHeader>

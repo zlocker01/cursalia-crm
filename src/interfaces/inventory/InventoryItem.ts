@@ -1,8 +1,8 @@
 export type InventoryItemType =
-  | 'consumable'
-  | 'instrument'
+  | 'ingredient'
+  | 'utensil'
   | 'equipment'
-  | 'medication';
+  | 'cleaning';
 
 export type InventoryItemStatus =
   | 'available'

@@ -46,11 +46,16 @@ import type {
   InventoryItem,
   InventoryItemStatus,
 } from '@/interfaces/inventory/InventoryItem';
+import {
+  inventoryCategories,
+  inventoryItemTypeLabels,
+  inventoryItemTypes,
+} from '@/lib/inventory-categories';
 
 const inventorySchema = z.object({
   name: z.string().min(1, 'El nombre es obligatorio'),
   category: z.string().min(1, 'La categoría es obligatoria'),
-  item_type: z.enum(['consumable', 'instrument', 'equipment', 'medication'], {
+  item_type: z.enum(['ingredient', 'utensil', 'equipment', 'cleaning'], {
     message: 'Selecciona un tipo de producto válido',
   }).or(z.literal('')),
   quantity: z
@@ -288,7 +293,8 @@ export default function InventoryPage() {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Inventario</h1>
           <p className="text-muted-foreground">
-            Gestiona los productos e insumos de la clínica.
+            Gestiona los ingredientes, utensilios y materiales de la escuela de
+            cocina.
           </p>
         </div>
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
@@ -353,7 +359,9 @@ export default function InventoryPage() {
                     <TableRow key={item.id}>
                       <TableCell>{item.name}</TableCell>
                       <TableCell>
-                        {item.category} / {item.item_type}
+                        {item.category} /{' '}
+                        {inventoryItemTypeLabels[item.item_type] ??
+                          item.item_type}
                       </TableCell>
                       <TableCell>{item.location || '-'}</TableCell>
                       <TableCell>
@@ -438,7 +446,29 @@ export default function InventoryPage() {
                     <FormItem>
                       <FormLabel>Categoría</FormLabel>
                       <FormControl>
-                        <Input id="category" {...field} />
+                        <Select
+                          value={field.value}
+                          onValueChange={field.onChange}
+                        >
+                          <SelectTrigger id="category">
+                            <SelectValue placeholder="Selecciona categoría" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {field.value &&
+                              !inventoryCategories.includes(
+                                field.value as (typeof inventoryCategories)[number]
+                              ) && (
+                                <SelectItem value={field.value}>
+                                  {field.value}
+                                </SelectItem>
+                              )}
+                            {inventoryCategories.map((category) => (
+                              <SelectItem key={category} value={category}>
+                                {category}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -461,16 +491,11 @@ export default function InventoryPage() {
                             <SelectValue placeholder="Selecciona tipo" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="consumable">
-                              Consumible
-                            </SelectItem>
-                            <SelectItem value="instrument">
-                              Instrumento
-                            </SelectItem>
-                            <SelectItem value="equipment">Equipo</SelectItem>
-                            <SelectItem value="medication">
-                              Medicamento
-                            </SelectItem>
+                            {inventoryItemTypes.map((type) => (
+                              <SelectItem key={type} value={type}>
+                                {inventoryItemTypeLabels[type]}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </FormControl>
@@ -631,7 +656,8 @@ export default function InventoryPage() {
               <span className="mx-1 font-semibold text-primary">
                 registrar y controlar
               </span>
-              los productos, materiales y medicamentos de la clínica.
+              los ingredientes, utensilios, equipos y productos de limpieza de
+              la escuela de cocina.
             </p>
             <div className="space-y-1 rounded-md border border-primary/20 bg-primary/5 px-3 py-2">
               <p className="font-semibold text-primary">
@@ -649,13 +675,14 @@ export default function InventoryPage() {
                 </span>
                 agrupa por tipo de producto, por ejemplo:
                 <span className="mx-1 font-medium text-secondary">
-                  anestesia, limpieza, ortodoncia
+                  despensa, ingredientes frescos, utensilios, limpieza
                 </span>
                 .
               </p>
               <p>
                 <span className="font-semibold text-primary">Tipo</span> indica
-                si es consumible, instrumento, equipo o medicamento.
+                si es ingrediente/consumible, utensilio, equipo o producto de
+                limpieza.
               </p>
             </div>
             <div className="space-y-1 rounded-md border border-primary/20 bg-primary/5 px-3 py-2">
@@ -688,8 +715,8 @@ export default function InventoryPage() {
                 <span className="font-semibold text-destructive">
                   Fecha de caducidad
                 </span>
-                es importante sobre todo para medicamentos y materiales
-                estériles.
+                es importante sobre todo para ingredientes perecederos y
+                productos de limpieza.
               </p>
               <p>
                 En
@@ -698,7 +725,7 @@ export default function InventoryPage() {
                 </span>
                 puedes poner dónde se guarda:
                 <span className="mx-1 font-medium text-secondary">
-                  gabinete, almacén, esterilización
+                  despensa, cámara fría, almacén, bodega de utensilios
                 </span>
                 , etc.
               </p>

@@ -48,6 +48,7 @@ import { Badge } from '../ui/badge';
 import type { Service } from '@/interfaces/services/Service';
 import { categories } from '@/lib/categories';
 import type { Category } from '@/lib/categories';
+import { formatDurationHours } from '@/lib/duration';
 
 const categoryIcons: Record<Category, LucideIcon> = {
   'Técnicas culinarias y cocina básica': ChefHat,
@@ -224,12 +225,16 @@ export default function Services({ landingId }: { landingId: string }) {
                                     <p className="text-xl font-bold text-primary drop-shadow-md">
                                       ${service.price.toFixed(2)}
                                     </p>
-                                    <div className="flex items-center gap-2 text-sm text-white/80 drop-shadow-sm">
-                                      <Clock className="h-4 w-4" />
-                                      <span>
-                                        {service.duration_minutes} minutos
-                                      </span>
-                                    </div>
+                                    {service.duration_minutes && (
+                                      <div className="flex items-center gap-2 text-sm text-white/80 drop-shadow-sm">
+                                        <Clock className="h-4 w-4" />
+                                        <span>
+                                          {formatDurationHours(
+                                            service.duration_minutes
+                                          )}
+                                        </span>
+                                      </div>
+                                    )}
                                     <Badge
                                       variant="gold"
                                       className="capitalize"

@@ -14,6 +14,7 @@ import { EditPromotionButton } from './EditPromotionButton';
 import { EditPromotionModal } from './EditPromotionModal';
 import { TogglePromotionButton } from './TogglePromotionButton';
 import type { Promotion } from '@/interfaces/promotions/Promotion';
+import { formatDurationHours } from '@/lib/duration';
 import { toast } from '@/components/ui/use-toast';
 import { useRouter } from 'next/navigation';
 
@@ -99,7 +100,7 @@ export function PromotionCard({
         {promotion.duration_minutes && (
           <div className="flex items-center text-sm text-gray-300 mt-1">
             <Clock className="h-4 w-4 mr-1" />
-            {promotion.duration_minutes} minutos
+            {formatDurationHours(promotion.duration_minutes)}
           </div>
         )}
         {promotion.sessions_count && (
