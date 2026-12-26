@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // Seccion inactiva: contexto, reglas y preview (no montar para no ejecutar sus scripts)
 // import { ChatbotContext } from '@/components/chatbot/chatbot-context';
 // import { ChatbotLogic } from '@/components/chatbot/chatbot-logic';
@@ -53,6 +53,11 @@ export default function ChatbotPage() {
   const [runtime, setRuntime] = useState<ChatbotRuntimeState | null>(null);
   const [isLoadingRuntime, setIsLoadingRuntime] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const runtimeRef = useRef<ChatbotRuntimeState | null>(null);
+
+  useEffect(() => {
+    runtimeRef.current = runtime;
+  }, [runtime]);
 
   const loadRuntimeStatus = useCallback(
     async (showErrorToast = false) => {
@@ -66,6 +71,14 @@ export default function ChatbotPage() {
         }
 
         const data: ChatbotRuntimeState = await response.json();
+
+        // En Vercel cada petición puede caer en una instancia fría sin estado
+        // local (`lastEventAt: null`). Eso no significa que el bot esté apagado,
+        // así que no borramos un QR que ya se está mostrando.
+        if (!data.lastEventAt && runtimeRef.current?.qrDataUrl) {
+          return;
+        }
+
         setRuntime(data);
       } catch (error) {
         if (showErrorToast) {

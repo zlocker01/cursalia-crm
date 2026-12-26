@@ -24,10 +24,14 @@ if (IS_READ_ONLY_SERVERLESS_RUNTIME && process.cwd() !== '/tmp') {
 }
 
 const BOT_RUNTIME_DIR = path.join(process.cwd(), '.whatsapp-bot', 'runtime');
+const STATE_FILE = path.join(BOT_RUNTIME_DIR, 'state.json');
 const BOT_INSTANCE_NAME = '.whatsapp-bot/runtime/dentista-crm';
 // Puerto del servidor HTTP interno de BuilderBot. Debe ser distinto al del
 // servidor de Next para evitar conflictos (Next usa 3000 por defecto).
 const BOT_HTTP_PORT = Number(process.env.CHATBOT_HTTP_PORT ?? 3010);
+// Cuánto esperamos (dentro de la petición) a que Baileys emita el QR antes de
+// devolver el estado. Debe ser menor que `maxDuration` de la ruta en Vercel.
+const FIRST_EVENT_TIMEOUT_MS = 20_000;
 
 // Instrucciones mostradas en la UI mientras se espera el escaneo del QR.
 // El provider las emite en inglés, aquí las mostramos en español.
@@ -125,6 +129,8 @@ const resolveWhatsAppWebVersion = async (): Promise<
 > => {
   try {
     const response = await fetch('https://web.whatsapp.com/sw.js', {
+      // Sin tope la petición podría colgar el arranque completo del bot.
+      signal: AbortSignal.timeout(5_000),
       headers: {
         'sec-fetch-site': 'none',
         'user-agent':
@@ -593,6 +599,16 @@ class ChatbotRuntimeService {
   private connectionStatus: ChatbotRuntimeState['status'] = 'starting';
   // Último QR generado, para poder mostrarlo de nuevo al reactivar.
   private lastQrDataUrl: string | null = null;
+  // Resuelve cuando Baileys emite el primer evento relevante (QR, listo o
+  // error). En Vercel la Lambda se congela al responder, así que debemos
+  // esperarlo dentro de la petición para poder devolver el QR.
+  private resolveFirstEvent: (() => void) | null = null;
+
+  private signalFirstEvent() {
+    const resolve = this.resolveFirstEvent;
+    this.resolveFirstEvent = null;
+    resolve?.();
+  }
 
   private updateState(partialState: Partial<ChatbotRuntimeState>) {
     this.state = {
@@ -600,6 +616,38 @@ class ChatbotRuntimeService {
       ...partialState,
       lastEventAt: new Date().toISOString(),
     };
+    this.persistState();
+  }
+
+  // Las instancias de Vercel no comparten memoria (y /tmp se pierde en las
+  // frias), así que guardamos el estado en disco para que el GET posterior al
+  // POST pueda seguir mostrando el QR en lugar de volver al estado inicial.
+  private persistState() {
+    try {
+      const fs = require('node:fs') as typeof import('node:fs');
+      fs.mkdirSync(BOT_RUNTIME_DIR, { recursive: true });
+      fs.writeFileSync(STATE_FILE, JSON.stringify(this.state));
+    } catch {
+      // Mejor esfuerzo: si no se puede escribir, seguimos con el estado en memoria.
+    }
+  }
+
+  private loadPersistedState() {
+    try {
+      const fs = require('node:fs') as typeof import('node:fs');
+      if (!fs.existsSync(STATE_FILE)) {
+        return;
+      }
+      const raw = fs.readFileSync(STATE_FILE, 'utf8');
+      const parsed = JSON.parse(raw) as ChatbotRuntimeState;
+      if (parsed && typeof parsed.lastEventAt === 'string') {
+        this.state = parsed;
+        this.lastQrDataUrl = parsed.qrDataUrl ?? null;
+        this.connectionStatus = parsed.status;
+      }
+    } catch {
+      // Estado corrupto: ignoramos y arrancamos limpios.
+    }
   }
 
   // Marca el bot como apagado/encendido para todos. Escribe en el globalState
@@ -646,23 +694,29 @@ class ChatbotRuntimeService {
 
   private async ensureRuntimeDirectory() {
     await mkdir(BOT_RUNTIME_DIR, { recursive: true });
-    // Limpiar completamente directorios de sesiones y credenciales antiguas
-    // paraforzar un inicio fresco y asegurar que el QR se muestre en cada inicio
-    const fs = require('node:fs');
-    const sessionsDir = path.join(BOT_RUNTIME_DIR, 'sessions');
-    if (fs.existsSync(sessionsDir)) {
-      fs.rmSync(sessionsDir, { recursive: true });
-    }
-    // También limpiar directorios que coincidan con el patrón de sesión del bot
-    const botSessionPattern = new RegExp(`^${BOT_INSTANCE_NAME.replace('/', '-')}_sessions$`);
-    if (fs.existsSync(BOT_RUNTIME_DIR)) {
-      const entries = fs.readdirSync(BOT_RUNTIME_DIR);
-      for (const entry of entries) {
-        if (botSessionPattern.test(entry)) {
-          const entryPath = path.join(BOT_RUNTIME_DIR, entry);
-          fs.rmSync(entryPath, { recursive: true });
-        }
+
+    // Baileys guarda las credenciales en `${name}_sessions` (resuelto contra
+    // process.cwd()). Si encuentra un store valido se conecta en silencio y
+    // NUNCA emite el evento `require_action` con el QR, por eso borramos todo
+    // rastro de sesion antes de arrancar.
+    const fs = require('node:fs') as typeof import('node:fs');
+
+    for (const entry of fs.readdirSync(BOT_RUNTIME_DIR)) {
+      if (entry.endsWith('_sessions') || entry.endsWith('.qr.png')) {
+        fs.rmSync(path.join(BOT_RUNTIME_DIR, entry), {
+          recursive: true,
+          force: true,
+        });
       }
+    }
+
+    // Version legacy: sesion creada en la raiz del proyecto (fuera de runtime/).
+    const legacySessions = path.join(
+      process.cwd(),
+      `${BOT_INSTANCE_NAME.replace(/[\\/]/g, '_')}_sessions`,
+    );
+    if (fs.existsSync(legacySessions)) {
+      fs.rmSync(legacySessions, { recursive: true, force: true });
     }
   }
 
@@ -681,6 +735,7 @@ class ChatbotRuntimeService {
       // status) cuando está apagado para todos.
       if (this.botOffForEveryone) {
         this.updateState({ qrDataUrl, hostPhone: null });
+        this.signalFirstEvent();
         return;
       }
 
@@ -693,10 +748,13 @@ class ChatbotRuntimeService {
         instructions: qrValue ? QR_SCAN_INSTRUCTIONS : payload.instructions,
         lastError: null,
       });
+
+      this.signalFirstEvent();
     });
 
     provider.on('ready', () => {
       this.connectionStatus = 'connected';
+      this.signalFirstEvent();
 
       if (this.botOffForEveryone) {
         return;
@@ -757,6 +815,7 @@ class ChatbotRuntimeService {
         : [String(errorPayload)];
 
       this.setError(instructions.join(' '), instructions);
+      this.signalFirstEvent();
     });
   }
 
@@ -880,6 +939,12 @@ class ChatbotRuntimeService {
   }
 
   public getState(): ChatbotRuntimeState {
+    // En una instancia fria de Vercel el estado en memoria esta vacio: lo
+    // recuperamos del disco para no borrar el QR de la interfaz.
+    if (!this.state.lastEventAt) {
+      this.loadPersistedState();
+    }
+
     return {
       ...this.state,
       instructions: [...this.state.instructions],
@@ -937,6 +1002,11 @@ class ChatbotRuntimeService {
     this.connectionStatus = 'starting';
     this.lastQrDataUrl = null;
 
+    // Se resuelve con el primer evento de Baileys (QR, conectado o error).
+    const firstEvent = new Promise<void>((resolve) => {
+      this.resolveFirstEvent = resolve;
+    });
+
     this.state = {
       ...INITIAL_STATE,
       status: 'starting',
@@ -944,6 +1014,7 @@ class ChatbotRuntimeService {
       ownerUserId,
       lastEventAt: new Date().toISOString(),
     };
+    this.persistState();
 
     const waVersion = await resolveWhatsAppWebVersion();
 
@@ -983,6 +1054,17 @@ class ChatbotRuntimeService {
     // ejecuta initVendor() -> conexión con Baileys -> emisión del evento QR.
     bot.httpServer(BOT_HTTP_PORT);
 
+    // En Vercel la función se congela en cuanto se responde la petición, así
+    // que esperamos a que Baileys emita el QR (o falle) antes de devolver el
+    // estado. Sin esto la interfaz siempre recibiría `qrDataUrl: null`.
+    const timeout = new Promise<void>((resolve) => {
+      setTimeout(resolve, FIRST_EVENT_TIMEOUT_MS);
+    });
+
+    await Promise.race([firstEvent, timeout]);
+
+    this.resolveFirstEvent = null;
+
     return this.getState();
   }
 
@@ -1017,6 +1099,7 @@ class ChatbotRuntimeService {
       this.botOffForEveryone = false;
       this.connectionStatus = 'starting';
       this.lastQrDataUrl = null;
+      this.resolveFirstEvent = null;
       this.state = {
         ...INITIAL_STATE,
         lastEventAt: new Date().toISOString(),
