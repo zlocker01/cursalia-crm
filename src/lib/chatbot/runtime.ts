@@ -646,13 +646,22 @@ class ChatbotRuntimeService {
 
   private async ensureRuntimeDirectory() {
     await mkdir(BOT_RUNTIME_DIR, { recursive: true });
-    // Limpiar directorios de sesiones antiguas paraforzar un inicio fresco
+    // Limpiar completamente directorios de sesiones y credenciales antiguas
+    // paraforzar un inicio fresco y asegurar que el QR se muestre en cada inicio
     const fs = require('node:fs');
-    const sessionDir = path.join(BOT_RUNTIME_DIR, 'sessions');
-    if (fs.existsSync(sessionDir)) {
-      const oldFiles = fs.readdirSync(sessionDir);
-      for (const file of oldFiles) {
-        fs.unlinkSync(path.join(sessionDir, file));
+    const sessionsDir = path.join(BOT_RUNTIME_DIR, 'sessions');
+    if (fs.existsSync(sessionsDir)) {
+      fs.rmSync(sessionsDir, { recursive: true });
+    }
+    // También limpiar directorios que coincidan con el patrón de sesión del bot
+    const botSessionPattern = new RegExp(`^${BOT_INSTANCE_NAME.replace('/', '-')}_sessions$`);
+    if (fs.existsSync(BOT_RUNTIME_DIR)) {
+      const entries = fs.readdirSync(BOT_RUNTIME_DIR);
+      for (const entry of entries) {
+        if (botSessionPattern.test(entry)) {
+          const entryPath = path.join(BOT_RUNTIME_DIR, entry);
+          fs.rmSync(entryPath, { recursive: true });
+        }
       }
     }
   }
