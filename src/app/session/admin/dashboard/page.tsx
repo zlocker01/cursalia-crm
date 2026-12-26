@@ -49,6 +49,13 @@ function dayLabel(d: Date) {
   return days[d.getDay()];
 }
 
+// Una clase cuenta como cita/ingreso real solo si fue reservada por un
+// alumno (tiene client_id) y no está cancelada. Las filas de appointments
+// sin client_id son solo horarios creados en el calendario.
+function isBookedClass(a: Appointment): boolean {
+  return Boolean(a.client_id) && a.status !== 'Cancelada';
+}
+
 function groupByMonth(appointments: Appointment[]): MetricData[] {
   const map = new Map<
     string,
@@ -308,6 +315,11 @@ function computeClassesOverviewByPeriod(
     yearlyData,
   };
 }
+
+function computeClientsOverview(
+  appointments: Appointment[],
+  clients: Client[]
+): ClientSegmentData[] {
   const now = new Date();
   const ninety = new Date(now);
   ninety.setDate(now.getDate() - 90);
@@ -351,22 +363,26 @@ function computeClassesOverviewByPeriod(
 function computeClientSummary(appointments: Appointment[], clients: Client[]) {
   const now = new Date();
   const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
+
+  const booked = appointments.filter(isBookedClass);
+  const inThisMonth = (d: Date) => d >= startThisMonth && d < startNextMonth;
+  const inPrevMonth = (d: Date) => d >= startPrevMonth && d <= endPrevMonth;
 
   const newThisMonth = new Set<string>();
   const newPrevMonth = new Set<string>();
   const firstAppt = new Map<string, Date>();
-  appointments.forEach((a) => {
+  booked.forEach((a) => {
     if (!a.client_id) return;
     const d = new Date(a.start_datetime);
     const fa = firstAppt.get(a.client_id);
     if (!fa || d < fa) firstAppt.set(a.client_id, d);
   });
   firstAppt.forEach((d, clientId) => {
-    if (d >= startThisMonth) newThisMonth.add(clientId);
-    else if (d >= startPrevMonth && d <= endPrevMonth)
-      newPrevMonth.add(clientId);
+    if (inThisMonth(d)) newThisMonth.add(clientId);
+    else if (inPrevMonth(d)) newPrevMonth.add(clientId);
   });
 
   const growthPercent =
@@ -383,12 +399,11 @@ function computeClientSummary(appointments: Appointment[], clients: Client[]) {
   // Retención: clientes con cita en mes actual que también tuvieron en el mes anterior
   const hadThisMonth = new Set<string>();
   const hadPrevMonth = new Set<string>();
-  appointments.forEach((a) => {
+  booked.forEach((a) => {
     if (!a.client_id) return;
     const d = new Date(a.start_datetime);
-    if (d >= startThisMonth) hadThisMonth.add(a.client_id);
-    else if (d >= startPrevMonth && d <= endPrevMonth)
-      hadPrevMonth.add(a.client_id);
+    if (inThisMonth(d)) hadThisMonth.add(a.client_id);
+    else if (inPrevMonth(d)) hadPrevMonth.add(a.client_id);
   });
   const retained = Array.from(hadThisMonth).filter((id) =>
     hadPrevMonth.has(id)
@@ -398,11 +413,11 @@ function computeClientSummary(appointments: Appointment[], clients: Client[]) {
       ? 0
       : Number(((retained / hadThisMonth.size) * 100).toFixed(1));
 
-  // Valor promedio cliente: ingreso total / clientes activos mes actual
+  // Valor promedio cliente: ingreso de clases reservadas en el mes / clientes activos mes actual
   let ingresosMes = 0;
-  appointments.forEach((a) => {
+  booked.forEach((a) => {
     const d = new Date(a.start_datetime);
-    if (d >= startThisMonth) ingresosMes += a.price_charged || 0;
+    if (inThisMonth(d)) ingresosMes += a.price_charged || 0;
   });
   const avgValue =
     hadThisMonth.size === 0 ? 0 : Math.round(ingresosMes / hadThisMonth.size);
@@ -423,12 +438,14 @@ function computeTotalClassesSummary(appointments: Appointment[], services: Servi
   const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
-  // Consideramos todas las clases agendadas/creadas (excepto canceladas)
+  // Consideramos todas las clases creadas en el calendario (excepto canceladas)
   const valid = appointments.filter((a) => a.status !== 'Cancelada');
+  const startNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
-  const thisMonth = valid.filter(
-    (a) => new Date(a.start_datetime) >= startThisMonth
-  ).length;
+  const thisMonth = valid.filter((a) => {
+    const d = new Date(a.start_datetime);
+    return d >= startThisMonth && d < startNextMonth;
+  }).length;
   const prevMonth = valid.filter((a) => {
     const d = new Date(a.start_datetime);
     return d >= startPrevMonth && d <= endPrevMonth;
@@ -445,21 +462,25 @@ function computeTotalClassesSummary(appointments: Appointment[], services: Servi
     growth,
   };
 }
+
+function computeAppointmentSummary(appointments: Appointment[]) {
   const now = new Date();
   const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
-  // Filtrar exclusivamente citas válidas (excluyendo canceladas)
-  const validAppointments = appointments.filter((a) => a.status !== 'Cancelada');
+  // Solo clases reservadas por un alumno (client_id) y no canceladas
+  const validAppointments = appointments.filter(isBookedClass);
+  const inThisMonth = (d: Date) => d >= startThisMonth && d < startNextMonth;
+  const inPrevMonth = (d: Date) => d >= startPrevMonth && d <= endPrevMonth;
 
-  const totalThisMonth = validAppointments.filter(
-    (a) => new Date(a.start_datetime) >= startThisMonth
+  const totalThisMonth = validAppointments.filter((a) =>
+    inThisMonth(new Date(a.start_datetime))
   ).length;
-  const totalPrevMonth = validAppointments.filter((a) => {
-    const d = new Date(a.start_datetime);
-    return d >= startPrevMonth && d <= endPrevMonth;
-  }).length;
+  const totalPrevMonth = validAppointments.filter((a) =>
+    inPrevMonth(new Date(a.start_datetime))
+  ).length;
   const growthPercent =
     totalPrevMonth === 0
       ? 100
@@ -470,8 +491,8 @@ function computeTotalClassesSummary(appointments: Appointment[], services: Servi
           ).toFixed(1)
         );
 
-  const monthAppointments = validAppointments.filter(
-    (a) => new Date(a.start_datetime) >= startThisMonth
+  const monthAppointments = validAppointments.filter((a) =>
+    inThisMonth(new Date(a.start_datetime))
   );
   const attended = monthAppointments.filter(
     (a) => a.status === 'Confirmada'
@@ -641,14 +662,18 @@ function computePopularServicesData(
 ): PopularServiceData[] {
   const now = new Date();
   const startThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
+  const bookedAppts = appts.filter(isBookedClass);
+
   // Filtrar citas por mes actual y mes anterior
-  const thisMonthAppts = appts.filter(
-    (a) => new Date(a.start_datetime) >= startThisMonth
-  );
-  const prevMonthAppts = appts.filter((a) => {
+  const thisMonthAppts = bookedAppts.filter((a) => {
+    const d = new Date(a.start_datetime);
+    return d >= startThisMonth && d < startNextMonth;
+  });
+  const prevMonthAppts = bookedAppts.filter((a) => {
     const d = new Date(a.start_datetime);
     return d >= startPrevMonth && d <= endPrevMonth;
   });
@@ -780,7 +805,31 @@ function filterAppointmentsByRange(
   range: TimeRange
 ): Appointment[] {
   const start = getRangeStart(range);
-  const end = new Date();
+  const now = new Date();
+  // Incluye clases pendientes dentro del periodo actual (no solo hasta hoy)
+  let end: Date;
+  switch (range) {
+    case 'week': {
+      end = new Date(now);
+      end.setDate(now.getDate() + 6);
+      end.setHours(23, 59, 59, 999);
+      break;
+    }
+    case 'month': {
+      end = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+      break;
+    }
+    case 'quarter': {
+      const q = Math.floor(now.getMonth() / 3);
+      end = new Date(now.getFullYear(), q * 3 + 3, 0, 23, 59, 59, 999);
+      break;
+    }
+    case 'year':
+    default: {
+      end = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
+      break;
+    }
+  }
   return appts.filter((a) => {
     const d = new Date(a.start_datetime);
     return d >= start && d <= end;
@@ -800,34 +849,38 @@ export default async function DashboardPage() {
     .select('id, title');
 
   // Construir datasets
-  const metricsData: MetricData[] = groupByMonth(appointments);
+  const allAppointments = (appointments as Appointment[]) || [];
+  // Métricas de citas/ingresos/alumnos: solo clases reservadas por alumnos
+  const bookedAppointments = allAppointments.filter(isBookedClass);
+
+  const metricsData: MetricData[] = groupByMonth(bookedAppointments);
   const monthlyRevenueData: RevenueData[] =
-    computeRevenueSeriesMonthly(appointments);
+    computeRevenueSeriesMonthly(bookedAppointments);
   const weeklyRevenueData: RevenueData[] =
-    computeRevenueSeriesWeekly(appointments);
+    computeRevenueSeriesWeekly(bookedAppointments);
   const hasRevenueData =
     monthlyRevenueData.length > 0 || weeklyRevenueData.length > 0;
   const serviceRevenueData: ServiceRevenueData[] = computeServiceRevenue(
-    appointments,
+    bookedAppointments,
     (services as any) || []
   );
-  const classesOverviewData = computeClassesOverviewByPeriod(appointments, (services as Service[]) || []);
+  const classesOverviewData = computeClassesOverviewByPeriod(allAppointments, (services as Service[]) || []);
   const clientOverviewData: ClientSegmentData[] = computeClientsOverview(
-    appointments,
+    bookedAppointments,
     clients as Client[]
   );
-  const totalClassesSummary = computeTotalClassesSummary(appointments, (services as Service[]) || []);
-  const clientSummary = computeClientSummary(appointments, clients as Client[]);
-  const appointmentSummary = computeAppointmentSummary(appointments);
+  const totalClassesSummary = computeTotalClassesSummary(allAppointments, (services as Service[]) || []);
+  const clientSummary = computeClientSummary(bookedAppointments, clients as Client[]);
+  const appointmentSummary = computeAppointmentSummary(bookedAppointments);
 
-  // Citas recientes con datos enriquecidos
+  // Citas recientes con datos enriquecidos (solo clases reservadas por alumnos)
   const clientById = new Map<string, Client>();
   (clients as Client[]).forEach((c) => clientById.set(c.id, c));
   const serviceById = new Map<number, Service>();
   ((services as Service[]) || []).forEach((s) =>
     serviceById.set(Number(s.id), s as Service)
   );
-  const recentAppointments = [...(appointments as Appointment[])]
+  const recentAppointments = [...bookedAppointments]
     .sort(
       (a, b) =>
         new Date(b.start_datetime).getTime() -
@@ -859,26 +912,26 @@ export default async function DashboardPage() {
       },
     }));
 
-  // Datasets para análisis detallado
-  const appointmentsByDayData = computeAppointmentsByDayData(appointments);
-  const appointmentsByHourData = computeAppointmentsByHourData(appointments);
+  // Datasets para análisis detallado (solo clases reservadas por alumnos)
+  const appointmentsByDayData = computeAppointmentsByDayData(bookedAppointments);
+  const appointmentsByHourData = computeAppointmentsByHourData(bookedAppointments);
   const appointmentsByServiceData = computeAppointmentsByServiceData(
-    appointments,
+    bookedAppointments,
     (services as Service[]) || []
   );
-  const appointmentStatusData = computeAppointmentStatusData(appointments);
-  const heatmapData = computeHeatmapData(appointments);
+  const appointmentStatusData = computeAppointmentStatusData(bookedAppointments);
+  const heatmapData = computeHeatmapData(bookedAppointments);
   const popularServicesData = computePopularServicesData(
-    appointments,
+    bookedAppointments,
     (services as Service[]) || []
   );
-  const cancellationTrendData = computeCancellationTrendData(appointments);
+  const cancellationTrendData = computeCancellationTrendData(bookedAppointments);
 
   // Datasets por rango temporal para análisis de citas
   const ranges: TimeRange[] = ['week', 'month', 'quarter', 'year'];
   const datasetsByRange = Object.fromEntries(
     ranges.map((r) => {
-      const appts = filterAppointmentsByRange(appointments as Appointment[], r);
+      const appts = filterAppointmentsByRange(bookedAppointments, r);
       const byDay: AppointmentByDayData[] = computeAppointmentsByDayData(appts);
       const byHour: AppointmentByHourData[] =
         computeAppointmentsByHourData(appts);
@@ -893,7 +946,7 @@ export default async function DashboardPage() {
       );
       const summary = computeAppointmentSummary(appts);
       // Para la tendencia de cancelaciones, podemos mantener últimos 12 meses, independiente del rango
-      const cancelTrend = computeCancellationTrendData(appointments);
+      const cancelTrend = computeCancellationTrendData(bookedAppointments);
       return [
         r,
         {

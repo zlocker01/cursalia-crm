@@ -18,8 +18,9 @@ export async function GET(
 
   const { data: appointments, error } = await supabase
     .from('appointments')
-    .select('*')
+    .select('*, services(id, title)')
     .eq('client_id', clientId)
+    .order('start_datetime', { ascending: false });
 
   if (error) {
     return NextResponse.json(
@@ -28,5 +29,12 @@ export async function GET(
     );
   }
 
-  return NextResponse.json({ success: true, appointments });
+  const mappedAppointments = (appointments || []).map((appointment: any) => ({
+    ...appointment,
+    service:
+      appointment.services?.title ||
+      (appointment.service_id ? `Servicio ${appointment.service_id}` : 'Clase'),
+  }));
+
+  return NextResponse.json({ success: true, appointments: mappedAppointments });
 }

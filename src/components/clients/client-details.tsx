@@ -307,43 +307,62 @@ export function ClientDetails({
 
         {/* ... Contenido del historial ... */}
         <TabsContent value="history" className="pt-4">
-          <div className="flex flex-col gap-2 mb-4">
-            <p className="text-sm">
-              Total de clases:{' '}
-              <span className="font-semibold">{clientAppointments.length}</span>
+          {loadingAppointments ? (
+            <p className="text-sm text-muted-foreground">Cargando clases...</p>
+          ) : errorAppointments ? (
+            <p className="text-sm text-destructive">
+              No se pudieron cargar las clases del alumno.
             </p>
-            <p className="text-sm">
-              Clases confirmadas:{' '}
-              <span className="font-semibold">
-                {
-                  clientAppointments.filter((a) => a.status === 'Confirmada')
-                    .length
-                }
-              </span>
-            </p>
-            <p className="text-sm">
-              Clases canceladas:{' '}
-              <span className="font-semibold">
-                {
-                  clientAppointments.filter((a) => a.status === 'Cancelada')
-                    .length
-                }
-              </span>
-            </p>
-          </div>
+          ) : (
+            <div className="flex flex-col gap-2 mb-4">
+              <p className="text-sm">
+                Total de clases:{' '}
+                <span className="font-semibold">{clientAppointments.length}</span>
+              </p>
+              <p className="text-sm">
+                Clases confirmadas:{' '}
+                <span className="font-semibold">
+                  {
+                    clientAppointments.filter((a) => a.status === 'Confirmada')
+                      .length
+                  }
+                </span>
+              </p>
+              <p className="text-sm">
+                Clases canceladas:{' '}
+                <span className="font-semibold">
+                  {
+                    clientAppointments.filter((a) => a.status === 'Cancelada')
+                      .length
+                  }
+                </span>
+              </p>
+            </div>
+          )}
         </TabsContent>
 
         {/* ... Citas pro cliente ... */}
         <TabsContent value="appointments" className="pt-4">
           <div className="space-y-4">
             <h4 className="text-sm font-medium">Clases del alumno</h4>
-            {clientAppointments.length > 0 ? (
+            {loadingAppointments ? (
+              <p className="text-sm text-muted-foreground">Cargando clases...</p>
+            ) : errorAppointments ? (
+              <p className="text-sm text-destructive">
+                No se pudieron cargar las clases del alumno.
+              </p>
+            ) : clientAppointments.length > 0 ? (
               <div className="space-y-3">
                 {clientAppointments.map((appointment) => (
                   <Card key={appointment.id} className="p-3">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h5 className="font-medium">{appointment.service}</h5>
+                        <h5 className="font-medium">
+                          {appointment.service ||
+                            (appointment.service_id
+                              ? `Servicio ${appointment.service_id}`
+                              : 'Clase')}
+                        </h5>
                         <p className="text-sm text-muted-foreground">
                           {new Date(appointment.start_datetime).toLocaleString(
                             'es-ES',

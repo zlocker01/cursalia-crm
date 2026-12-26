@@ -54,7 +54,7 @@ export function TotalClassesChart({ data }: TotalClassesChartProps) {
               <TabsTrigger value="monthly" className="text-xs">Mes</TabsTrigger>
               <TabsTrigger value="yearly" className="text-xs">Año</TabsTrigger>
             </TabsList>
-          </TabsList>
+          </Tabs>
         </div>
       </CardHeader>
       <CardContent>
