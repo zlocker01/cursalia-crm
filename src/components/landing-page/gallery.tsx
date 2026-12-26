@@ -1,7 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   Dialog,
   DialogContent,
@@ -67,17 +74,21 @@ export default function Gallery({ data }: { data: GalleryItem[] }) {
           className="w-full"
         >
           <div className="flex justify-center my-8">
-            <TabsList className="grid grid-cols-3 sm:grid-cols-6 gap-2 w-full max-w-3xl">
-              {uniqueCategories.map((cat) => (
-                <TabsTrigger
-                  key={cat.id}
-                  value={cat.id}
-                  className="flex flex-col items-center justify-center py-2 px-1 text-xs sm:text-sm bg-gold hover:bg-goldHover rounded-2xl dark:bg-darkGold dark:hover:bg-amber-600 dark:text-darkText"
-                >
-                  <span>{cat.label}</span>
-                </TabsTrigger>
-              ))}
-            </TabsList>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger
+                className="w-full max-w-md h-12 text-sm sm:text-base"
+                aria-label="Filtrar galería por categoría"
+              >
+                <SelectValue placeholder="Selecciona una categoría" />
+              </SelectTrigger>
+              <SelectContent className="max-h-80">
+                {uniqueCategories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <TabsContent value={category} className="mt-12 md:mt-6">
