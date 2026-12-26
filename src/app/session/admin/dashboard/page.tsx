@@ -333,10 +333,13 @@ function computeAppointmentSummary(appointments: Appointment[]) {
   const startPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
   const endPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
 
-  const totalThisMonth = appointments.filter(
+  // Filtrar exclusivamente citas válidas (excluyendo canceladas)
+  const validAppointments = appointments.filter((a) => a.status !== 'Cancelada');
+
+  const totalThisMonth = validAppointments.filter(
     (a) => new Date(a.start_datetime) >= startThisMonth
   ).length;
-  const totalPrevMonth = appointments.filter((a) => {
+  const totalPrevMonth = validAppointments.filter((a) => {
     const d = new Date(a.start_datetime);
     return d >= startPrevMonth && d <= endPrevMonth;
   }).length;
@@ -350,7 +353,7 @@ function computeAppointmentSummary(appointments: Appointment[]) {
           ).toFixed(1)
         );
 
-  const monthAppointments = appointments.filter(
+  const monthAppointments = validAppointments.filter(
     (a) => new Date(a.start_datetime) >= startThisMonth
   );
   const attended = monthAppointments.filter(
@@ -369,7 +372,7 @@ function computeAppointmentSummary(appointments: Appointment[]) {
   );
 
   return {
-    total: appointments.length,
+    total: totalThisMonth,
     growthPercent,
     attendanceRate,
     attendanceGrowth: 0,
