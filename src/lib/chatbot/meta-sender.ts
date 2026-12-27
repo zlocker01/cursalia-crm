@@ -238,7 +238,8 @@ export const sendMetaMessages = async ({
 };
 
 // Diagnostico temporal para ver por que Graph API no entrega mensajes reales:
-// revisa el numero, su WhatsApp Business Account y las apps suscritas a ella.
+// revisa el numero, descubrimos el/los WABA via debug_token y consultamos las
+// apps suscritas a esos WABA (que es lo que decide si Meta entrega webhooks).
 export const diagnoseMetaConnection = async (
   phoneNumberId: string,
   accessToken: string,
@@ -247,36 +248,55 @@ export const diagnoseMetaConnection = async (
   const token = encodeURIComponent(accessToken);
   const result: Record<string, unknown> = {};
 
+  const getJson = async (url: string) => {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    return res.json().catch(() => null);
+  };
+
   try {
-    const phoneRes = await fetch(
+    result.phone = await getJson(
       `${base}/${phoneNumberId}?fields=display_phone_number,verified_name,platform_type,code_verification_status,quality_rating&access_token=${token}`,
-      { signal: AbortSignal.timeout(10_000) },
     );
-    result.phone = await phoneRes.json();
 
-    const wabaRes = await fetch(
-      `${base}/${phoneNumberId}?fields=whatsapp_business_account&access_token=${token}`,
-      { signal: AbortSignal.timeout(10_000) },
-    );
-    const wabaJson = (await wabaRes.json()) as {
-      whatsapp_business_account?: { id?: string };
-    };
-    result.waba = wabaJson;
-    const wabaId = wabaJson?.whatsapp_business_account?.id;
+    // debug_token revela el app_id y los scopes con sus target_ids (WABA IDs).
+    const debugToken = (await getJson(
+      `${base}/debug_token?input_token=${token}&access_token=${token}`,
+    )) as {
+      data?: {
+        app_id?: string;
+        granular_scopes?: Array<{
+          scope?: string;
+          target_ids?: string[];
+        }>;
+      };
+    } | null;
+    result.debugToken = debugToken;
 
-    if (wabaId) {
-      const subsRes = await fetch(
-        `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
-        { signal: AbortSignal.timeout(10_000) },
-      );
-      result.subscribedApps = await subsRes.json();
-
-      const numsRes = await fetch(
-        `${base}/${wabaId}/phone_numbers?access_token=${token}`,
-        { signal: AbortSignal.timeout(10_000) },
-      );
-      result.phoneNumbers = await numsRes.json();
+    const wabaIds = new Set<string>();
+    for (const scope of debugToken?.data?.granular_scopes ?? []) {
+      if (
+        scope.scope === 'whatsapp_business_messaging' ||
+        scope.scope === 'whatsapp_business_management'
+      ) {
+        for (const id of scope.target_ids ?? []) {
+          wabaIds.add(id);
+        }
+      }
     }
+    result.wabaCandidates = [...wabaIds];
+
+    const wabaDiagnostics: Record<string, unknown> = {};
+    for (const wabaId of wabaIds) {
+      wabaDiagnostics[wabaId] = {
+        subscribedApps: await getJson(
+          `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
+        ),
+        phoneNumbers: await getJson(
+          `${base}/${wabaId}/phone_numbers?access_token=${token}`,
+        ),
+      };
+    }
+    result.wabaDiagnostics = wabaDiagnostics;
   } catch (error) {
     result.error = error instanceof Error ? error.message : String(error);
   }
