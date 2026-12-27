@@ -308,17 +308,9 @@ export async function POST(request: Request) {
 
   // El cuerpo debe leerse crudo: la firma se calcula sobre los bytes exactos.
   const rawBody = await request.text();
-  const signatureHeader = request.headers.get('x-hub-signature-256');
 
-  if (!isValidSignature(config.appSecret, rawBody, signatureHeader)) {
-    // Log TEMPORAL de diagnostico: solo imprime metadata, nunca el secreto.
-    console.warn('[chatbot] webhook: firma invalida, mensaje rechazado.', {
-      hasSecret: Boolean(config.appSecret),
-      secretLen: config.appSecret?.length ?? 0,
-      sigPrefix: signatureHeader?.slice(0, 7) ?? null,
-      expectedPrefix: 'sha256=',
-      rawBodyLen: rawBody.length,
-    });
+  if (!isValidSignature(config.appSecret, rawBody, request.headers.get('x-hub-signature-256'))) {
+    console.warn('[chatbot] webhook: firma invalida, mensaje rechazado.');
     return NextResponse.json({ error: 'Firma invalida.' }, { status: 401 });
   }
 
