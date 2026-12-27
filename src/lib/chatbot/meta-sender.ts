@@ -71,6 +71,7 @@ const chunkText = (text: string): string[] => {
 
 type MetaPayload =
   | {
+      messaging_product: 'whatsapp';
       messaging_type: 'response';
       recipient_type: 'individual';
       to: string;
@@ -78,6 +79,7 @@ type MetaPayload =
       text: { preview_url: boolean; body: string };
     }
   | {
+      messaging_product: 'whatsapp';
       messaging_type: 'response';
       recipient_type: 'individual';
       to: string;
@@ -102,6 +104,7 @@ const buildPayloads = (
         }
 
         payloads.push({
+          messaging_product: 'whatsapp',
           messaging_type: 'response',
           recipient_type: 'individual',
           to,
@@ -120,6 +123,7 @@ const buildPayloads = (
       if (body) {
         for (const chunk of chunkText(body)) {
           payloads.push({
+            messaging_product: 'whatsapp',
             messaging_type: 'response',
             recipient_type: 'individual',
             to,
@@ -135,6 +139,7 @@ const buildPayloads = (
 
     if (mediaType === 'audio') {
       payloads.push({
+        messaging_product: 'whatsapp',
         messaging_type: 'response',
         recipient_type: 'individual',
         to,
@@ -145,6 +150,7 @@ const buildPayloads = (
     }
 
     payloads.push({
+      messaging_product: 'whatsapp',
       messaging_type: 'response',
       recipient_type: 'individual',
       to,
@@ -298,16 +304,8 @@ export const diagnoseMetaConnection = async (
         `${base}/${wabaId}?fields=id,name,account_review_status&access_token=${token}`,
       );
 
-      // Suscribe la app a este WABA (POST /{WABA_ID}/subscribed_apps). Es
-      // idempotente: si ya estaba suscrita devuelve success igualmente.
-      const subscribeResult = await getJson(
-        `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
-        { method: 'POST' },
-      );
-
       wabaDiagnostics[wabaId] = {
         wabaInfo,
-        subscribeResult,
         subscribedApps: await getJson(
           `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
         ),
