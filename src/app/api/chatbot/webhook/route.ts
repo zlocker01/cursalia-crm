@@ -17,7 +17,11 @@ import {
   releaseMessage,
 } from '@/lib/chatbot/message-dedup';
 import { getMetaConfig, type MetaConfig } from '@/lib/chatbot/meta-config';
-import { MetaApiError, sendMetaMessages } from '@/lib/chatbot/meta-sender';
+import {
+  diagnoseMetaConnection,
+  MetaApiError,
+  sendMetaMessages,
+} from '@/lib/chatbot/meta-sender';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -370,6 +374,16 @@ export async function POST(request: Request) {
       configured_phone_number_id: config.phoneNumberId,
       payload_phone_number_ids: phoneIds,
       detail: JSON.stringify(bodyAny).slice(0, 4000),
+    });
+
+    // Diagnostico del numero/WABA contra Graph API (temporal).
+    const diagnostic = await diagnoseMetaConnection(
+      config.phoneNumberId,
+      config.accessToken,
+    );
+    await admin.from('chatbot_meta_diagnostic').insert({
+      phone_number_id: config.phoneNumberId,
+      result: diagnostic,
     });
   } catch (debugError) {
     console.error('[chatbot] webhook debug insert error:', debugError);

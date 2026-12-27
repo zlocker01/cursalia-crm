@@ -2,7 +2,11 @@ import { NextResponse } from 'next/server';
 import { getUserId } from '@/data/getUserIdServer';
 import { getMissingMetaConfig, getMetaConfig } from '@/lib/chatbot/meta-config';
 import { resolveChatbotProvider } from '@/lib/chatbot/provider';
-import { verifyMetaConnection } from '@/lib/chatbot/meta-sender';
+import {
+  diagnoseMetaConnection,
+  verifyMetaConnection,
+} from '@/lib/chatbot/meta-sender';
+import { getSupabaseAdmin } from '@/utils/supabase/admin';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -59,6 +63,22 @@ export async function GET() {
     config.phoneNumberId,
     config.accessToken,
   );
+
+  // Diagnostico temporal: guardamos el estado real del numero y su WABA para
+  // ver por que Meta no entrega los mensajes reales al webhook.
+  try {
+    const diagnostic = await diagnoseMetaConnection(
+      config.phoneNumberId,
+      config.accessToken,
+    );
+    const admin = await getSupabaseAdmin();
+    await admin.from('chatbot_meta_diagnostic').insert({
+      phone_number_id: config.phoneNumberId,
+      result: diagnostic,
+    });
+  } catch (diagnosticError) {
+    console.error('[chatbot] meta diagnostic error:', diagnosticError);
+  }
 
   return NextResponse.json({
     provider,

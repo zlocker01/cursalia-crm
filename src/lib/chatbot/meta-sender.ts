@@ -237,6 +237,53 @@ export const sendMetaMessages = async ({
   }
 };
 
+// Diagnostico temporal para ver por que Graph API no entrega mensajes reales:
+// revisa el numero, su WhatsApp Business Account y las apps suscritas a ella.
+export const diagnoseMetaConnection = async (
+  phoneNumberId: string,
+  accessToken: string,
+): Promise<Record<string, unknown>> => {
+  const base = graphApiBase();
+  const token = encodeURIComponent(accessToken);
+  const result: Record<string, unknown> = {};
+
+  try {
+    const phoneRes = await fetch(
+      `${base}/${phoneNumberId}?fields=display_phone_number,verified_name,platform_type,code_verification_status,quality_rating&access_token=${token}`,
+      { signal: AbortSignal.timeout(10_000) },
+    );
+    result.phone = await phoneRes.json();
+
+    const wabaRes = await fetch(
+      `${base}/${phoneNumberId}?fields=whatsapp_business_account&access_token=${token}`,
+      { signal: AbortSignal.timeout(10_000) },
+    );
+    const wabaJson = (await wabaRes.json()) as {
+      whatsapp_business_account?: { id?: string };
+    };
+    result.waba = wabaJson;
+    const wabaId = wabaJson?.whatsapp_business_account?.id;
+
+    if (wabaId) {
+      const subsRes = await fetch(
+        `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
+        { signal: AbortSignal.timeout(10_000) },
+      );
+      result.subscribedApps = await subsRes.json();
+
+      const numsRes = await fetch(
+        `${base}/${wabaId}/phone_numbers?access_token=${token}`,
+        { signal: AbortSignal.timeout(10_000) },
+      );
+      result.phoneNumbers = await numsRes.json();
+    }
+  } catch (error) {
+    result.error = error instanceof Error ? error.message : String(error);
+  }
+
+  return result;
+};
+
 // Valida el token de acceso consultando el numero de telefono. Devuelve el
 // numero en formato internacional (sin +) o null si las credenciales no sirven.
 export const verifyMetaConnection = async (
