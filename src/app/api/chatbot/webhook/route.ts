@@ -133,7 +133,13 @@ const extractIncomingMessages = (
     }>;
   };
 
-  if (body?.object !== 'page') {
+  // WhatsApp Cloud API usa `object: "whatsapp_business_account"`. `page` es
+  // solo para Messenger; sin este check el webhook descartaba todos los
+  // mensajes de WhatsApp y nunca respondia.
+  if (
+    body?.object !== 'whatsapp_business_account' &&
+    body?.object !== 'page'
+  ) {
     return [];
   }
 
