@@ -237,9 +237,13 @@ export const sendMetaMessages = async ({
   }
 };
 
+// TEMPORAL: WABA ID (Messaging account ID) que nos paso el usuario.
+const KNOWN_WABA_ID = '2721757038283392';
+
 // Diagnostico temporal para ver por que Graph API no entrega mensajes reales:
 // revisa el numero, descubrimos el/los WABA via debug_token y consultamos las
 // apps suscritas a esos WABA (que es lo que decide si Meta entrega webhooks).
+// Ademas suscribe la app al WABA conocido si aun no lo esta.
 export const diagnoseMetaConnection = async (
   phoneNumberId: string,
   accessToken: string,
@@ -248,8 +252,11 @@ export const diagnoseMetaConnection = async (
   const token = encodeURIComponent(accessToken);
   const result: Record<string, unknown> = {};
 
-  const getJson = async (url: string) => {
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const getJson = async (url: string, init?: RequestInit) => {
+    const res = await fetch(url, {
+      ...init,
+      signal: AbortSignal.timeout(10_000),
+    });
     return res.json().catch(() => null);
   };
 
@@ -272,7 +279,7 @@ export const diagnoseMetaConnection = async (
     } | null;
     result.debugToken = debugToken;
 
-    const wabaIds = new Set<string>();
+    const wabaIds = new Set<string>([KNOWN_WABA_ID]);
     for (const scope of debugToken?.data?.granular_scopes ?? []) {
       if (
         scope.scope === 'whatsapp_business_messaging' ||
@@ -287,7 +294,20 @@ export const diagnoseMetaConnection = async (
 
     const wabaDiagnostics: Record<string, unknown> = {};
     for (const wabaId of wabaIds) {
+      const wabaInfo = await getJson(
+        `${base}/${wabaId}?fields=id,name,account_review_status&access_token=${token}`,
+      );
+
+      // Suscribe la app a este WABA (POST /{WABA_ID}/subscribed_apps). Es
+      // idempotente: si ya estaba suscrita devuelve success igualmente.
+      const subscribeResult = await getJson(
+        `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
+        { method: 'POST' },
+      );
+
       wabaDiagnostics[wabaId] = {
+        wabaInfo,
+        subscribeResult,
         subscribedApps: await getJson(
           `${base}/${wabaId}/subscribed_apps?access_token=${token}`,
         ),
