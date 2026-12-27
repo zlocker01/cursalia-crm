@@ -341,6 +341,40 @@ export async function POST(request: Request) {
 
   const messages = extractIncomingMessages(payload, config.phoneNumberId);
 
+  // Diagnostico temporal: captura por que Meta no llega a las respuestas.
+  // TODO(quitar): solo para depurar en produccion.
+  try {
+    const bodyAny = payload as {
+      object?: string;
+      entry?: Array<{
+        changes?: Array<{ field?: string; value?: { metadata?: { phone_number_id?: string } } }>;
+      }>;
+    };
+    const fields: string[] = [];
+    const phoneIds: string[] = [];
+    let msgCount = 0;
+    for (const entry of bodyAny.entry ?? []) {
+      for (const change of entry.changes ?? []) {
+        if (change?.field) fields.push(change.field);
+        const pid = change?.value?.metadata?.phone_number_id;
+        if (pid) phoneIds.push(pid);
+      }
+    }
+    const supabaseDebug = await import('@/utils/supabase/admin');
+    const admin = await supabaseDebug.getSupabaseAdmin();
+    await admin.from('chatbot_webhook_debug').insert({
+      payload_object: bodyAny.object ?? null,
+      entry_count: bodyAny.entry?.length ?? 0,
+      change_fields: fields,
+      msg_count: messages.length,
+      configured_phone_number_id: config.phoneNumberId,
+      payload_phone_number_ids: phoneIds,
+      detail: JSON.stringify(bodyAny).slice(0, 4000),
+    });
+  } catch (debugError) {
+    console.error('[chatbot] webhook debug insert error:', debugError);
+  }
+
   if (messages.length === 0) {
     return NextResponse.json({ received: true });
   }
