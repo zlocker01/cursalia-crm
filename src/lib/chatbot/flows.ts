@@ -1,5 +1,13 @@
 import { getChatbotRuntimeConfigByUserId } from '@/data/chatbot/getChatbotRuntimeConfigByUserId';
 import { CLINIC_NAME, CLINIC_SHORT_NAME } from '@/lib/brand';
+import {
+  cancelAppointment,
+  clearCancelFlowState,
+  findClientByPhone,
+  getCancelFlowState,
+  listUpcomingClasses,
+  setCancelFlowState,
+} from '@/lib/chatbot/cancel-data';
 import { formatDurationHours } from '@/lib/duration';
 import type {
   ChatbotBusinessData,
@@ -323,32 +331,6 @@ const buildAppointmentMessage = (): ChatbotOutgoingMessage[] => {
   return [lines.join('\n\n')];
 };
 
-// Opcion 9: cancelar una clase (pasos + datos de contacto).
-const buildCancelMessage = (
-  business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  const phone = business.contact?.phone?.trim();
-  const email = business.contact?.email?.trim();
-
-  const channels = [
-    phone && `• *Por teléfono o WhatsApp:* ${phone}`,
-    email && `• *Por correo:* ${email}`,
-  ].filter(Boolean);
-
-  const lines = [
-    '❌ *Cancelar una clase*',
-    'Para cancelar tu clase, envíanos estos datos:',
-    '• Tu *nombre completo*',
-    '• La *fecha y hora* de la clase que quieres cancelar',
-    channels.length
-      ? `Y contáctanos aquí:\n${channels.join('\n')}`
-      : 'Escribe *8* para hablar con un asesor.',
-    MENU_HINT,
-  ];
-
-  return [lines.join('\n\n')];
-};
-
 // Opcion 4: preguntas frecuentes (faq_items).
 const buildFaqMessage = (
   business: ChatbotBusinessData,
@@ -483,8 +465,8 @@ const buildOptionMessages = (
         ].join('\n\n'),
       ];
     }
-    case 'cancel':
-      return buildCancelMessage(business);
+    default:
+      return buildFallbackMessage();
   }
 };
 
@@ -570,13 +552,187 @@ export const buildReply = (
   };
 };
 
+// ---------------------------------------------------------------------------
+// Flujo de cancelación de clase (multi-turno, con estado en Supabase).
+// ---------------------------------------------------------------------------
+
+const CONFIRM_YES = ['si', 'sí', 'confirmar', 'confirmo', 'yes', 'ok', 'dale', 'cancela'];
+const CONFIRM_NO = ['no', 'nop', 'mejor no', 'no gracias'];
+
+const TIME_ZONE = 'America/Mexico_City';
+
+// Formatea una fecha ISO como "miércoles 7 de enero a las 10:00".
+const formatClassDateTime = (iso: string): string => {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: TIME_ZONE,
+  }).format(date);
+  const time = new Intl.DateTimeFormat('es-MX', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  }).format(date);
+  return `${day} a las ${time}`;
+};
+
+const exitCancelFlow = async (
+  ownerUserId: string,
+  contactPhone: string,
+): Promise<void> => {
+  await clearCancelFlowState(ownerUserId, contactPhone);
+};
+
+// Orquesta el flujo de cancelación. Devuelve `null` cuando el mensaje no
+// pertenece a este flujo (y debe caer en el menú normal).
+const resolveCancelFlow = async (
+  ownerUserId: string,
+  contactPhone: string,
+  rawMessage: string,
+  hasWelcomed: boolean,
+): Promise<ChatbotReply | null> => {
+  const normalized = normalizeText(rawMessage);
+  const state = await getCancelFlowState(ownerUserId, contactPhone);
+
+  // Paso 2: el cliente ya vio su lista y responde con el número de la clase.
+  if (state.step === 'select' && state.clientId) {
+    const digit = normalized.replace(/\D+/g, '');
+
+    if (/^\d$/.test(digit)) {
+      const classes = await listUpcomingClasses(ownerUserId, state.clientId);
+      const selected = classes[Number(digit) - 1];
+
+      if (!selected) {
+        await exitCancelFlow(ownerUserId, contactPhone);
+        return {
+          messages: [
+            'Ese número no está en tu lista. Escribe *menú* para ver las opciones.',
+          ],
+          hasWelcomed,
+        };
+      }
+
+      await setCancelFlowState(ownerUserId, contactPhone, {
+        step: 'confirm',
+        clientId: state.clientId,
+        appointmentId: selected.id,
+      });
+
+      return {
+        messages: [
+          `Vas a cancelar la clase del *${formatClassDateTime(selected.start_datetime)}*.\n\n¿Confirmas la cancelación? Responde *sí* o *no*.`,
+        ],
+        hasWelcomed,
+      };
+    }
+
+    // Respuesta no numérica durante la selección: salimos del flujo.
+    await exitCancelFlow(ownerUserId, contactPhone);
+    return null;
+  }
+
+  // Paso 3: confirmación sí/no.
+  if (state.step === 'confirm' && state.appointmentId && state.clientId) {
+    if (CONFIRM_YES.some((k) => normalized === k || normalized.includes(k))) {
+      const ok = await cancelAppointment(
+        ownerUserId,
+        state.clientId,
+        state.appointmentId,
+      );
+      await exitCancelFlow(ownerUserId, contactPhone);
+
+      return {
+        messages: ok
+          ? ['✅ Tu clase fue cancelada correctamente.\n\nEscribe *menú* para ver las opciones.']
+          : ['No pude cancelar tu clase en este momento. Inténtalo más tarde o contacta a un asesor con la opción *8*.'],
+        hasWelcomed,
+      };
+    }
+
+    if (CONFIRM_NO.some((k) => normalized === k || normalized.includes(k))) {
+      await exitCancelFlow(ownerUserId, contactPhone);
+      return {
+        messages: [
+          'De acuerdo, no cancelamos nada.\n\nEscribe *menú* para ver las opciones.',
+        ],
+        hasWelcomed,
+      };
+    }
+
+    // Respuesta ambigua durante la confirmación: salimos del flujo.
+    await exitCancelFlow(ownerUserId, contactPhone);
+    return null;
+  }
+
+  // Paso 1: el cliente pide cancelar (opción 9 o keyword "cancelar").
+  if (resolveMenuOption(normalized) === 'cancel') {
+    const client = await findClientByPhone(ownerUserId, contactPhone);
+
+    if (!client) {
+      return {
+        messages: [
+          'No encontré una cuenta con este número en nuestros registros. Escribe *8* para hablar con un asesor.',
+        ],
+        hasWelcomed,
+      };
+    }
+
+    const classes = await listUpcomingClasses(ownerUserId, client.id);
+
+    if (!classes.length) {
+      return {
+        messages: [
+          'No tienes clases próximas programadas.\n\nEscribe *menú* para ver las opciones.',
+        ],
+        hasWelcomed,
+      };
+    }
+
+    await setCancelFlowState(ownerUserId, contactPhone, {
+      step: 'select',
+      clientId: client.id,
+      appointmentId: null,
+    });
+
+    const list = classes
+      .map(
+        (item, index) => `${index + 1}. ${formatClassDateTime(item.start_datetime)}`,
+      )
+      .join('\n');
+
+    return {
+      messages: [
+        `Estas son tus próximas clases:\n\n${list}\n\nEscribe el *número* de la clase que quieres cancelar.`,
+      ],
+      hasWelcomed,
+    };
+  }
+
+  return null;
+};
+
 // Carga la configuracion de negocio y calcula la respuesta para un mensaje.
 // Usado por el webhook de Meta, que no tiene estado en memoria.
 export const respondToMessage = async (
   ownerUserId: string,
   rawMessage: string,
   hasWelcomed: boolean,
+  contactPhone: string,
 ): Promise<ChatbotReply> => {
+  // El flujo de cancelación (multi-turno) tiene prioridad sobre el menú.
+  const cancelReply = await resolveCancelFlow(
+    ownerUserId,
+    contactPhone,
+    rawMessage,
+    hasWelcomed,
+  );
+
+  if (cancelReply) {
+    return cancelReply;
+  }
+
   const config = await getChatbotRuntimeConfigByUserId(ownerUserId);
   return buildReply(config.business, rawMessage, hasWelcomed);
 };

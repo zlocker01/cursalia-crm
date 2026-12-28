@@ -1,8 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import QRCode from 'qrcode';
-import { getChatbotRuntimeConfigByUserId } from '@/data/chatbot/getChatbotRuntimeConfigByUserId';
-import { buildReply, MEDIA_REPLY_TEXTS } from '@/lib/chatbot/flows';
+import { MEDIA_REPLY_TEXTS, respondToMessage } from '@/lib/chatbot/flows';
 import {
   getMissingMetaConfig,
   isMetaConfigured,
@@ -85,7 +84,7 @@ type FlowMethods = {
 type FlowBuilder = {
   addAction: (
     callback: (
-      ctx: { body?: string; name?: string },
+      ctx: { body?: string; name?: string; from?: string },
       methods: FlowMethods,
     ) => Promise<void>,
   ) => FlowBuilder;
@@ -461,13 +460,18 @@ class ChatbotRuntimeService {
           return;
         }
 
-        const config = await getChatbotRuntimeConfigByUserId(ownerUserId);
         const hasWelcomed = Boolean(methods.state.get<boolean>('hasWelcomed'));
 
         // Toda la logica de menu/keywords vive en `@/lib/chatbot/flows` para
         // que este mismo flujo se use tanto aqui (Baileys) como en el webhook
-        // de Meta Cloud API.
-        const reply = buildReply(config.business, ctx.body ?? '', hasWelcomed);
+        // de Meta Cloud API. `respondToMessage` tambien gestiona el flujo de
+        // cancelacion de clase, que usa el numero del remitente.
+        const reply = await respondToMessage(
+          ownerUserId,
+          ctx.body ?? '',
+          hasWelcomed,
+          ctx.from ?? '',
+        );
 
         if (reply.hasWelcomed !== hasWelcomed) {
           await methods.state.update({ hasWelcomed: reply.hasWelcomed });

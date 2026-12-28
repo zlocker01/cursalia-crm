@@ -250,7 +250,12 @@ const processMessage = async (
 
     const reply =
       message.body !== null
-        ? await respondToMessage(ownerUserId, message.body, hasWelcomed)
+        ? await respondToMessage(
+            ownerUserId,
+            message.body,
+            hasWelcomed,
+            message.from,
+          )
         : {
             messages: buildMediaReply(message.mediaKind),
             hasWelcomed,
