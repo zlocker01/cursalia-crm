@@ -198,6 +198,19 @@ const isPermanentSendError = (error: MetaApiError): boolean =>
   error.code === 131047 ||
   /session has expired|session expired/i.test(error.message);
 
+// México entrega el `from` del webhook con el prefijo de móvil antiguo
+// (521 + 10 dígitos), pero la lista de permitidos de Meta guarda el número
+// como 52 + 10 dígitos. Comparar dígitos crudos produce (#131030)
+// "Recipient phone number not in allowed list" en modo test — verificado con
+// envíos A/B en Graph API Explorer. Se normaliza aquí, en el único punto de
+// envío. Sólo aplica a 521 + 10 dígitos: México es el único país con código
+// 52 y ningún número nacional válido tiene 11 dígitos, así que la regla no
+// toca otros formatos.
+const normalizeRecipient = (to: string): string => {
+  const digits = to.replace(/^\+/, '');
+  return /^521\d{10}$/.test(digits) ? `52${digits.slice(3)}` : to;
+};
+
 // Envía los mensajes en orden. Lanza si Graph API devuelve error, para que el
 // webhook pueda liberar el claim y dejar que Meta reintente.
 export const sendMetaMessages = async ({
@@ -206,7 +219,13 @@ export const sendMetaMessages = async ({
   to,
   messages,
 }: SendMetaMessagesOptions): Promise<void> => {
-  const payloads = buildPayloads(to, messages);
+  const recipient = normalizeRecipient(to);
+
+  if (recipient !== to) {
+    console.log(`[chatbot] destinatario normalizado 521→52: ${to} -> ${recipient}`);
+  }
+
+  const payloads = buildPayloads(recipient, messages);
 
   for (const payload of payloads) {
     const response = await fetch(
