@@ -134,7 +134,7 @@ export async function POST(req: Request) {
     if (normalizedEmail || normalizedPhone) {
       let query = supabaseAdmin
         .from("clients")
-        .select("id")
+        .select("id, is_active")
         .eq("user_id", ownerUserId)
         .limit(1);
 
@@ -150,6 +150,35 @@ export async function POST(req: Request) {
 
       const { data: existing } = await query.maybeSingle();
       if (existing?.id) {
+        // Si el duplicado es un alumno eliminado (is_active = false), lo
+        // reactivamos con los datos nuevos en vez de bloquear la creación:
+        // un borrado no debería impedir volver a dar de alta a la misma persona.
+        if (existing.is_active === false) {
+          const { error: reactivateError } = await supabaseAdmin
+            .from("clients")
+            .update({
+              is_active: true,
+              name:
+                typeof body?.name === "string" ? body.name.trim() : body?.name,
+              email: normalizedEmail,
+              phone: normalizedPhone,
+              notes: body?.notes ?? null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", existing.id);
+
+          if (!reactivateError) {
+            return NextResponse.json({
+              message: "Alumno reactivado correctamente.",
+              clientId: existing.id,
+            });
+          }
+          console.error(
+            "🚀 ~ postClient reactivate error:",
+            reactivateError.message,
+          );
+        }
+
         return NextResponse.json(
           {
             error: "Ya existe un alumno con ese email o teléfono.",

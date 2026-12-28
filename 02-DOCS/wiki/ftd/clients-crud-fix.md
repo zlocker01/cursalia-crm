@@ -60,3 +60,21 @@ El usuario no podía editar ni borrar alumnos desde el panel:
 ## Next
 
 Commit en main, push y prueba manual de editar/borrar en el navegador.
+
+## Seguimiento (ronda 2): "se guarda pero no aparece en /clients"
+
+Evidencia: la BD no tiene fila nueva y no hay `POST /api/clients` con error en
+logs (60m) → el guardado no llegaba a insertar y el form aun así mostraba
+"Cliente guardado".
+
+Dos causas:
+
+1. **Toast de éxito falso**: `client-form.tsx` tosteaba éxito siempre (el
+   `onSubmit` no lanzaba) aunque el POST fallara. Ahora `handleCreateClient`
+   lanza `Error` con el motivo del servidor y el form muestra ese mensaje.
+2. **Duplicado bloqueado por un alumno borrado**: el chequeo de email/teléfono
+   no miraba `is_active`, así que re-crear a una persona eliminada daba 409
+   silencioso. Ahora, si el duplicado está `is_active = false`, se **reactiva**
+   con los datos nuevos (200) en vez de rechazar.
+
+Verificado: `tsc --noEmit` y `biome check` en verde; `rsc risk` tier 1.

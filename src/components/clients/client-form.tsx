@@ -59,7 +59,10 @@ export function ClientForm({
     } catch (error) {
       toast({
         title: "Error",
-        description: "Ocurrió un error al guardar la información del cliente.",
+        description:
+          error instanceof Error && error.message
+            ? error.message
+            : "Ocurrió un error al guardar la información del cliente.",
         variant: "destructive",
       });
     } finally {

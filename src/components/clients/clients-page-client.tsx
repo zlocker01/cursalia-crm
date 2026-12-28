@@ -47,13 +47,13 @@ export default function ClientsPageClient({
       });
       setIsNewClientDialogOpen(false);
       mutate('/api/clients');
-    } else {
-      toast({
-        title: 'Error',
-        description: 'No se pudo crear el alumno.',
-        variant: 'destructive',
-      });
+      return;
     }
+
+    const errorData = await res.json().catch(() => ({}));
+    // Lanzamos para que el formulario NO muestre su toast de éxito y el
+    // usuario vea el motivo real (p. ej. duplicado 409).
+    throw new Error(errorData.error || 'No se pudo crear el alumno.');
   };
 
   const handleDeleteClientSuccess = (deletedClientId: Client['id']) => {
