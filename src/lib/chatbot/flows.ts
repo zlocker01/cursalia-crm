@@ -79,13 +79,10 @@ const buildScheduleLines = (business: ChatbotBusinessData): string[] =>
 const MENU_HINT =
   'Escribe *menú* para ver las opciones o un número del *1 al 9* para elegir una.';
 
-// URL base publica de la app, usada para enlaces y para la imagen del logo.
+// URL base publica de la app, usada para enlaces de la app.
 const APP_BASE_URL = (
   process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
 ).replace(/\/+$/, '');
-
-// Logo de la escuela que se envia en la bienvenida (asset servido desde /public).
-const WELCOME_LOGO_URL = `${APP_BASE_URL}/landing-page/logoDark.webp`;
 
 export type MenuOption =
   | 'info'
@@ -264,19 +261,14 @@ const buildMenuMessage = (): string =>
     MENU_HINT,
   ].join('\n');
 
-// Bienvenida: enviamos el logo de la escuela y despues el menu.
+// Bienvenida: solo texto (el menu). Las imagenes se reservan para promociones
+// y servicios; la bienvenida no envia media.
 export const buildWelcomeMessages = (
   _business: ChatbotBusinessData,
-): ChatbotOutgoingMessage[] => {
-  const messages: ChatbotOutgoingMessage[] = [
-    { media: WELCOME_LOGO_URL },
-    buildMenuMessage(),
-  ];
+): ChatbotOutgoingMessage[] => [buildMenuMessage()];
 
-  return messages;
-};
-
-// Opcion 1: informacion de la clinica (about_sections) + imagenes de galeria.
+// Opcion 1: informacion de la clinica (about_sections). Sin imagenes: las
+// imagenes solo se envian en promociones y servicios.
 const buildInfoMessages = (
   business: ChatbotBusinessData,
 ): ChatbotOutgoingMessage[] => {
@@ -294,10 +286,6 @@ const buildInfoMessages = (
   } else {
     messages.push('Pronto agregaremos mas informacion sobre la escuela de gastronomía.');
   }
-
-  business.galleryImages
-    .slice(0, 3)
-    .forEach((image) => messages.push({ media: image }));
 
   messages.push(MENU_HINT);
 
@@ -477,7 +465,6 @@ export const shouldSendWelcome = (
   hasWelcomed: boolean,
 ): boolean =>
   !hasWelcomed ||
-  !normalizedMessage ||
   includesAnyKeyword(normalizedMessage, GREETING_KEYWORDS) ||
   includesAnyKeyword(normalizedMessage, MENU_KEYWORDS);
 
