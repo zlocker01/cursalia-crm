@@ -76,7 +76,7 @@ type FlowMethods = {
     get: <T>(key: string) => T | undefined;
     update: (payload: Record<string, unknown>) => Promise<void>;
   };
-  flowDynamic: (messages: ChatbotOutgoingMessage[]) => Promise<void>;
+  flowDynamic: (messages: unknown[]) => Promise<void>;
   endFlow: (message?: string) => void | Promise<void>;
   globalState: FlowGlobalState;
 };
@@ -116,6 +116,36 @@ type BuilderBotDependencies = {
   ) => BuilderProvider;
   BaileysProvider: new (...args: unknown[]) => BuilderProvider;
 };
+
+// Convierte los mensajes del flujo (texto, media, interactivo) al formato que
+// entiende el `flowDynamic` de BuilderBot/Baileys. Baileys soporta botones de
+// respuesta rapida pero no listas nativas: las listas se degradan a texto
+// numerado (el mismo orden que usa la resolucion por numero).
+const toBuilderBotMessages = (messages: ChatbotOutgoingMessage[]): unknown[] =>
+  messages.map((message) => {
+    if (typeof message === 'string') {
+      return message;
+    }
+
+    if ('interactive' in message) {
+      const interactive = message.interactive;
+
+      if (interactive.type === 'button') {
+        return {
+          body: interactive.body,
+          buttons: interactive.buttons.map((button) => ({ body: button.title })),
+        };
+      }
+
+      const rows = interactive.sections.flatMap((section) => section.rows);
+      const lines = rows.map((row, index) => `${index + 1}. ${row.title}`);
+      return [interactive.body, '', ...lines, 'Escribe el *número* de la opción.'].join(
+        '\n',
+      );
+    }
+
+    return message;
+  });
 
 const loadBuilderBotDependencies =
   async (): Promise<BuilderBotDependencies> => {
@@ -477,7 +507,7 @@ class ChatbotRuntimeService {
           await methods.state.update({ hasWelcomed: reply.hasWelcomed });
         }
 
-        await methods.flowDynamic(reply.messages);
+        await methods.flowDynamic(toBuilderBotMessages(reply.messages));
       });
   }
 

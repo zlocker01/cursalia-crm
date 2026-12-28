@@ -24,6 +24,7 @@ import {
 } from '@/lib/chatbot/message-dedup';
 import { getMetaConfig, type MetaConfig } from '@/lib/chatbot/meta-config';
 import { MetaApiError, sendMetaMessages } from '@/lib/chatbot/meta-sender';
+import type { ChatbotOutgoingMessage } from '@/interfaces/chatbot/ChatbotRuntime';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -49,8 +50,11 @@ const MEDIA_REPLY_KIND: Record<string, MediaKind> = {
 type IncomingMessage = {
   id: string;
   from: string;
-  // Texto del usuario, o null cuando llegó un medio/archivo.
+  // Texto del usuario, o id del boton/listado pulsado, o null cuando llegó un
+  // medio/archivo. Es lo que usa la logica de flujo para resolver la opcion.
   body: string | null;
+  // Texto legible para el historial (en botones/listados, el titulo visible).
+  displayBody: string | null;
   // Tipo de medio cuando `body` es null (imagen, documento, nota de voz...).
   mediaKind: MediaKind;
 };
@@ -174,6 +178,7 @@ const extractIncomingMessages = (
           id: message.id,
           from: message.from,
           body: resolveMessageBody(message),
+          displayBody: resolveMessageDisplayBody(message),
           mediaKind: resolveMediaKind(message),
         });
       }
@@ -190,7 +195,16 @@ const resolveMessageBody = (message: Record<string, any>): string | null => {
     return message.text.body;
   }
 
-  // Interacciones de botones/listas del menú: se toma la opción elegida.
+  // Interacciones de botones/listas del menú: se usa el `id` estable para
+  // resolver la opcion de forma fiable (los títulos pueden cambiar).
+  if (typeof message.interactive?.button_reply?.id === 'string') {
+    return message.interactive.button_reply.id;
+  }
+
+  if (typeof message.interactive?.list_reply?.id === 'string') {
+    return message.interactive.list_reply.id;
+  }
+
   if (typeof message.interactive?.button_reply?.title === 'string') {
     return message.interactive.button_reply.title;
   }
@@ -202,6 +216,26 @@ const resolveMessageBody = (message: Record<string, any>): string | null => {
   return null;
 };
 
+// Texto legible para el historial: prefiere el titulo visible del boton o
+// listado sobre el `id` tecnico, para que el chat se lea de forma natural.
+const resolveMessageDisplayBody = (
+  message: Record<string, any>,
+): string | null => {
+  if (typeof message.text?.body === 'string') {
+    return message.text.body;
+  }
+
+  if (typeof message.interactive?.button_reply?.title === 'string') {
+    return message.interactive.button_reply.title;
+  }
+
+  if (typeof message.interactive?.list_reply?.title === 'string') {
+    return message.interactive.list_reply.title;
+  }
+
+  return resolveMessageBody(message);
+};
+
 // Clasifica el tipo de mensaje para elegir la respuesta de texto o de medio.
 const resolveMediaKind = (message: Record<string, any>): MediaKind => {
   const type = typeof message.type === 'string' ? message.type : null;
@@ -211,6 +245,22 @@ const resolveMediaKind = (message: Record<string, any>): MediaKind => {
   }
 
   return MEDIA_REPLY_KIND[type] ?? 'media';
+};
+
+// Extrae el texto/medio legible de un mensaje saliente para guardarlo en el
+// historial (los mensajes interactivos se guardan con su texto de cuerpo).
+const outgoingHistory = (
+  outgoing: ChatbotOutgoingMessage,
+): { body: string | null; media: string | null } => {
+  if (typeof outgoing === 'string') {
+    return { body: outgoing, media: null };
+  }
+
+  if ('interactive' in outgoing) {
+    return { body: outgoing.interactive.body, media: null };
+  }
+
+  return { body: outgoing.body ?? null, media: outgoing.media ?? null };
 };
 
 // ---------------------------------------------------------------------------
@@ -269,7 +319,7 @@ const processMessage = async (
         ownerUserId,
         message.from,
         'inbound',
-        message.body,
+        message.displayBody ?? message.body,
         null,
         message.id,
       );
@@ -285,7 +335,7 @@ const processMessage = async (
         ownerUserId,
         message.from,
         'inbound',
-        message.body,
+        message.displayBody ?? message.body,
         null,
         message.id,
       );
@@ -326,13 +376,13 @@ const processMessage = async (
     // (eso duplicaria la respuesta al cliente).
     try {
       for (const outgoing of reply.messages) {
-        const isText = typeof outgoing === 'string';
+        const history = outgoingHistory(outgoing);
         await appendMessage(
           ownerUserId,
           message.from,
           'bot',
-          isText ? outgoing : (outgoing.body ?? null),
-          isText ? null : (outgoing.media ?? null),
+          history.body,
+          history.media,
         );
       }
       await touchActivity(ownerUserId, message.from);

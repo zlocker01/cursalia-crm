@@ -78,7 +78,7 @@ const buildScheduleLines = (business: ChatbotBusinessData): string[] =>
 
 // Sugerencia que se agrega al final de cada respuesta para volver al menu.
 const MENU_HINT =
-  'Escribe *menú* para ver las opciones o un número del *1 al 9* para elegir una.';
+  'Para volver al menú escribe *menú*.';
 
 // Mensaje de cortesia que el bot envia al traspasar la conversacion a un asesor
 // humano. Despues de enviarlo, el bot deja de responder.
@@ -100,6 +100,34 @@ export type MenuOption =
   | 'contact'
   | 'advisor'
   | 'cancel';
+
+// Etiquetas visibles de cada opcion del menu. El `id` de cada boton es la
+// propia opcion (p. ej. "info"), para que la respuesta del boton se resuelva
+// de forma estable, sin depender del texto.
+const MENU_OPTION_LABELS: Record<MenuOption, string> = {
+  info: 'Conoce la escuela',
+  schedule: 'Horarios de atención 🕐',
+  appointment: 'Agendar una clase 📅',
+  faq: 'Preguntas frecuentes ❓',
+  promos: 'Promociones 🎁',
+  services: 'Servicios 🍽️',
+  contact: 'Ubicación y contacto 📍',
+  advisor: 'Hablar con un asesor',
+  cancel: 'Cancelar una clase ❌',
+};
+
+// Orden canonico del menu (1..9) para el fallback numerado de Baileys.
+const MENU_OPTION_ORDER: MenuOption[] = [
+  'info',
+  'schedule',
+  'appointment',
+  'faq',
+  'promos',
+  'services',
+  'contact',
+  'advisor',
+  'cancel',
+];
 
 // Mapa numero -> opcion (menu principal).
 const MENU_OPTION_BY_NUMBER: Record<string, MenuOption> = {
@@ -228,8 +256,9 @@ const MENU_OPTION_KEYWORDS: { option: MenuOption; keywords: string[] }[] = [
   { option: 'contact', keywords: CONTACT_KEYWORDS },
 ];
 
-// Resuelve la opcion elegida por el cliente, ya sea por numero ("1") o por
-// palabra clave ("horario"). Devuelve null si no coincide con ninguna opcion.
+// Resuelve la opcion elegida por el cliente, ya sea por numero ("1"), por
+// palabra clave ("horario") o por el id del boton/listado ("info"). Devuelve
+// null si no coincide con ninguna opcion.
 export const resolveMenuOption = (
   normalizedMessage: string,
 ): MenuOption | null => {
@@ -240,6 +269,11 @@ export const resolveMenuOption = (
     return MENU_OPTION_BY_NUMBER[digits];
   }
 
+  // Respuesta de un boton/listado nativo: el id coincide con la opcion.
+  if (MENU_OPTION_ORDER.includes(normalizedMessage as MenuOption)) {
+    return normalizedMessage as MenuOption;
+  }
+
   const matched = MENU_OPTION_KEYWORDS.find(({ keywords }) =>
     includesAnyKeyword(normalizedMessage, keywords),
   );
@@ -247,28 +281,25 @@ export const resolveMenuOption = (
   return matched?.option ?? null;
 };
 
-const buildMenuMessage = (): string =>
-  [
-    `🍰 *${CLINIC_NAME}*`,
-    '',
-    '¡Hola! Soy el asistente virtual de la escuela de gastronomía. 😊',
-    'Elige una opción escribiendo su *número*:',
-    '',
-    '1️⃣ Conoce la escuela',
-    '2️⃣ Horarios de atención 🕐',
-    '3️⃣ Agendar una clase 📅',
-    '4️⃣ Preguntas frecuentes ❓',
-    '5️⃣ Promociones 🎁',
-    '6️⃣ Servicios 🍽️',
-    '7️⃣ Ubicación y contacto 📍',
-    '8️⃣ Hablar con un asesor',
-    '9️⃣ Cancelar una clase ❌',
-    '',
-    MENU_HINT,
-  ].join('\n');
+const buildMenuMessage = (): ChatbotOutgoingMessage => ({
+  interactive: {
+    type: 'list',
+    body: `🍰 *${CLINIC_NAME}*\n\n¡Hola! Soy el asistente virtual de la escuela de gastronomía. 😊\nToca el botón para elegir una opción:`,
+    buttonText: 'Ver opciones',
+    sections: [
+      {
+        title: 'Menú',
+        rows: MENU_OPTION_ORDER.map((option) => ({
+          id: option,
+          title: MENU_OPTION_LABELS[option],
+        })),
+      },
+    ],
+  },
+});
 
-// Bienvenida: solo texto (el menu). Las imagenes se reservan para promociones
-// y servicios; la bienvenida no envia media.
+// Bienvenida: solo el menu interactivo (lista nativa). Las imagenes se reservan
+// para promociones y servicios; la bienvenida no envia media.
 export const buildWelcomeMessages = (
   _business: ChatbotBusinessData,
 ): ChatbotOutgoingMessage[] => [buildMenuMessage()];
@@ -319,7 +350,7 @@ const buildAppointmentMessage = (): ChatbotOutgoingMessage[] => {
     '📅 *Agenda tu clase*',
     `Abre el formulario para registrar tu clase: ${url}\nSelecciona un servicio o promoción, consulta las fechas y horarios disponibles y completa tus datos para confirmar la reserva.`,
     `La Ley Federal de Protección de Datos Personales en Posesión de los Particulares protege tus datos personales. Consulta nuestro aviso de privacidad completo aquí: ${APP_BASE_URL}/politica-de-uso-y-privacidad`,
-    'Si necesitas comunicarte con un asesor, escribe *8*.',
+    'Si necesitas comunicarte con un asesor, escribe *asesor*.',
     MENU_HINT,
   ];
   return [lines.join('\n\n')];
@@ -557,6 +588,22 @@ const formatClassDateTime = (iso: string): string => {
   return `${day} a las ${time}`;
 };
 
+// Formato corto para el titulo de una fila de la lista (max 24 caracteres).
+const formatClassDateTimeShort = (iso: string): string => {
+  const date = new Date(iso);
+  const day = new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: TIME_ZONE,
+  }).format(date);
+  const time = new Intl.DateTimeFormat('es-MX', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  }).format(date);
+  return `${day} · ${time}`;
+};
+
 const exitCancelFlow = async (
   ownerUserId: string,
   contactPhone: string,
@@ -575,44 +622,48 @@ const resolveCancelFlow = async (
   const normalized = normalizeText(rawMessage);
   const state = await getCancelFlowState(ownerUserId, contactPhone);
 
-  // Paso 2: el cliente ya vio su lista y responde con el número de la clase.
+  // Paso 2: el cliente ya vio su lista y responde con la clase elegida (por
+  // numero, por id de boton/listado, o por palabra).
   if (state.step === 'select' && state.clientId) {
+    const classes = await listUpcomingClasses(ownerUserId, state.clientId);
     const digit = normalized.replace(/\D+/g, '');
+    const byIndex = /^\d$/.test(digit) ? classes[Number(digit) - 1] : undefined;
+    const selected = byIndex ?? classes.find((c) => c.id === normalized);
 
-    if (/^\d$/.test(digit)) {
-      const classes = await listUpcomingClasses(ownerUserId, state.clientId);
-      const selected = classes[Number(digit) - 1];
-
-      if (!selected) {
-        await exitCancelFlow(ownerUserId, contactPhone);
-        return {
-          messages: [
-            'Ese número no está en tu lista. Escribe *menú* para ver las opciones.',
-          ],
-          hasWelcomed,
-        };
-      }
-
-      await setCancelFlowState(ownerUserId, contactPhone, {
-        step: 'confirm',
-        clientId: state.clientId,
-        appointmentId: selected.id,
-      });
-
+    if (!selected) {
+      await exitCancelFlow(ownerUserId, contactPhone);
       return {
         messages: [
-          `Vas a cancelar la clase del *${formatClassDateTime(selected.start_datetime)}*.\n\n¿Confirmas la cancelación? Responde *sí* o *no*.`,
+          'No reconocí esa clase. Escribe *menú* para ver las opciones.',
         ],
         hasWelcomed,
       };
     }
 
-    // Respuesta no numérica durante la selección: salimos del flujo.
-    await exitCancelFlow(ownerUserId, contactPhone);
-    return null;
+    await setCancelFlowState(ownerUserId, contactPhone, {
+      step: 'confirm',
+      clientId: state.clientId,
+      appointmentId: selected.id,
+    });
+
+    return {
+      messages: [
+        {
+          interactive: {
+            type: 'button',
+            body: `Vas a cancelar la clase del *${formatClassDateTime(selected.start_datetime)}*.\n\n¿Confirmas la cancelación?`,
+            buttons: [
+              { id: 'yes', title: 'Sí, cancelar' },
+              { id: 'no', title: 'No, mantener' },
+            ],
+          },
+        },
+      ],
+      hasWelcomed,
+    };
   }
 
-  // Paso 3: confirmación sí/no.
+  // Paso 3: confirmación sí/no (botones nativos).
   if (state.step === 'confirm' && state.appointmentId && state.clientId) {
     if (CONFIRM_YES.some((k) => normalized === k || normalized.includes(k))) {
       const ok = await cancelAppointment(
@@ -625,7 +676,7 @@ const resolveCancelFlow = async (
       return {
         messages: ok
           ? ['✅ Tu clase fue cancelada correctamente.\n\nEscribe *menú* para ver las opciones.']
-          : ['No pude cancelar tu clase en este momento. Inténtalo más tarde o contacta a un asesor con la opción *8*.'],
+          : ['No pude cancelar tu clase en este momento. Inténtalo más tarde o escribe *asesor* para hablar con un asesor.'],
         hasWelcomed,
       };
     }
@@ -645,14 +696,14 @@ const resolveCancelFlow = async (
     return null;
   }
 
-  // Paso 1: el cliente pide cancelar (opción 9 o keyword "cancelar").
+  // Paso 1: el cliente pide cancelar (opción 9, boton o keyword "cancelar").
   if (resolveMenuOption(normalized) === 'cancel') {
     const client = await findClientByPhone(ownerUserId, contactPhone);
 
     if (!client) {
       return {
         messages: [
-          'No encontré una cuenta con este número en nuestros registros. Escribe *8* para hablar con un asesor.',
+          'No encontré una cuenta con este número en nuestros registros. Escribe *asesor* para hablar con un asesor.',
         ],
         hasWelcomed,
       };
@@ -675,15 +726,24 @@ const resolveCancelFlow = async (
       appointmentId: null,
     });
 
-    const list = classes
-      .map(
-        (item, index) => `${index + 1}. ${formatClassDateTime(item.start_datetime)}`,
-      )
-      .join('\n');
-
     return {
       messages: [
-        `Estas son tus próximas clases:\n\n${list}\n\nEscribe el *número* de la clase que quieres cancelar.`,
+        {
+          interactive: {
+            type: 'list',
+            body: 'Estas son tus próximas clases. Elige la que quieres cancelar:',
+            buttonText: 'Ver clases',
+            sections: [
+              {
+                title: 'Clases próximas',
+                rows: classes.map((item) => ({
+                  id: item.id,
+                  title: formatClassDateTimeShort(item.start_datetime),
+                })),
+              },
+            ],
+          },
+        },
       ],
       hasWelcomed,
     };

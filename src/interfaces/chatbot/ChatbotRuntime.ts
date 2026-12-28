@@ -5,9 +5,35 @@ export type ChatbotRuntimeStatus =
   | 'connected'
   | 'error';
 
-// Mensaje saliente del asistente: texto plano o un medio (imagen) con pie de
-// texto opcional. Lo consume flowDynamic de BuilderBot.
-export type ChatbotOutgoingMessage = string | { body?: string; media?: string };
+// Boton interactivo de WhatsApp: `id` es el identificador estable que se
+// devuelve al tocarlo y `title` la etiqueta visible.
+export interface ChatbotInteractiveButton {
+  id: string;
+  title: string;
+}
+
+// Mensaje interactivo de WhatsApp: botones de respuesta rapida (hasta 3) o una
+// lista (hasta 10 opciones repartidas en secciones).
+export type ChatbotInteractive =
+  | {
+      type: 'button';
+      body: string;
+      buttons: ChatbotInteractiveButton[];
+    }
+  | {
+      type: 'list';
+      body: string;
+      // Texto del boton que abre la lista (WhatsApp lo exige).
+      buttonText: string;
+      sections: Array<{ title: string; rows: ChatbotInteractiveButton[] }>;
+    };
+
+// Mensaje saliente del asistente: texto plano, un medio (imagen) con pie de
+// texto opcional, o un mensaje interactivo con botones/lista.
+export type ChatbotOutgoingMessage =
+  | string
+  | { body?: string; media?: string }
+  | { interactive: ChatbotInteractive };
 
 // Datos de negocio que alimentan las respuestas del flujo. Se leen directamente
 // de las tablas reales del CRM (about_sections, hero_sections, gallery_items,

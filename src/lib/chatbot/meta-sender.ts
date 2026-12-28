@@ -1,4 +1,7 @@
-import type { ChatbotOutgoingMessage } from '@/interfaces/chatbot/ChatbotRuntime';
+import type {
+  ChatbotInteractive,
+  ChatbotOutgoingMessage,
+} from '@/interfaces/chatbot/ChatbotRuntime';
 
 // Cliente mínimo de WhatsApp Cloud API (Meta) para enviar mensajes.
 //
@@ -88,7 +91,83 @@ type MetaPayload =
       video?: { link: string; caption?: string };
       audio?: { link: string };
       document?: { link: string; caption?: string };
+    }
+  | {
+      messaging_product: 'whatsapp';
+      messaging_type: 'response';
+      recipient_type: 'individual';
+      to: string;
+      type: 'interactive';
+      interactive: {
+        type: 'button' | 'list';
+        body: { text: string };
+        action:
+          | {
+              buttons: Array<{
+                type: 'reply';
+                reply: { id: string; title: string };
+              }>;
+            }
+          | {
+              button: string;
+              sections: Array<{
+                title: string;
+                rows: Array<{ id: string; title: string; description?: string }>;
+              }>;
+            };
+      };
     };
+
+// Serializa un mensaje interactivo hacia la forma que espera Graph API.
+const buildInteractivePayload = (
+  to: string,
+  interactive: ChatbotInteractive,
+): MetaPayload => {
+  if (interactive.type === 'button') {
+    return {
+      messaging_product: 'whatsapp',
+      messaging_type: 'response',
+      recipient_type: 'individual',
+      to,
+      type: 'interactive',
+      interactive: {
+        type: 'button',
+        body: { text: interactive.body.slice(0, 1024) },
+        action: {
+          buttons: interactive.buttons.slice(0, 3).map((button) => ({
+            type: 'reply' as const,
+            reply: {
+              id: button.id.slice(0, 256),
+              title: button.title.slice(0, 20),
+            },
+          })),
+        },
+      },
+    };
+  }
+
+  return {
+    messaging_product: 'whatsapp',
+    messaging_type: 'response',
+    recipient_type: 'individual',
+    to,
+    type: 'interactive',
+    interactive: {
+      type: 'list',
+      body: { text: interactive.body.slice(0, 1024) },
+      action: {
+        button: interactive.buttonText.slice(0, 20),
+        sections: interactive.sections.slice(0, 10).map((section) => ({
+          title: section.title.slice(0, 24),
+          rows: section.rows.slice(0, 10).map((row) => ({
+            id: row.id.slice(0, 200),
+            title: row.title.slice(0, 24),
+          })),
+        })),
+      },
+    },
+  };
+};
 
 const buildPayloads = (
   to: string,
@@ -114,6 +193,11 @@ const buildPayloads = (
           text: { preview_url: true, body },
         });
       }
+      continue;
+    }
+
+    if ('interactive' in message) {
+      payloads.push(buildInteractivePayload(to, message.interactive));
       continue;
     }
 
