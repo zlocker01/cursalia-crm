@@ -2,7 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 // Seccion inactiva: contexto, reglas y preview (no montar para no ejecutar sus scripts)
 // import { ChatbotContext } from '@/components/chatbot/chatbot-context';
 // import { ChatbotLogic } from '@/components/chatbot/chatbot-logic';
@@ -19,13 +19,11 @@ import {
 // Seccion inactiva: tabs de contexto, reglas y preview
 // import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
+import { ChatPanel } from '@/components/chatbot/chat-panel';
 import type { ChatbotRuntimeState } from '@/interfaces/chatbot/ChatbotRuntime';
 import {
   Loader2,
-  Power,
-  PowerOff,
   QrCode,
-  RefreshCcw,
   Smartphone,
 } from 'lucide-react';
 
@@ -189,56 +187,6 @@ export default function ChatbotPage() {
     }
   };
 
-  const handleStop = async () => {
-    setIsSubmitting(true);
-
-    try {
-      const response = await fetch('/api/chatbot/runtime', {
-        method: 'DELETE',
-      });
-
-      if (!response.ok) {
-        throw new Error('No se pudo apagar el asistente.');
-      }
-
-      const data: ChatbotRuntimeState = await response.json();
-      setRuntime(data);
-      toast({
-        title: 'Asistente apagado',
-        description: 'La sesion activa del bot se ha detenido.',
-        variant: 'success',
-      });
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'No se pudo apagar el asistente.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const primaryAction = useMemo(() => {
-    const isEnabled = runtime?.enabled;
-
-    if (isEnabled) {
-      return {
-        label: 'Apagar asistente',
-        icon: PowerOff,
-        onClick: handleStop,
-        variant: 'outline' as const,
-      };
-    }
-
-    return {
-      label: 'Encender asistente',
-      icon: Power,
-      onClick: handleStart,
-      variant: 'default' as const,
-    };
-  }, [handleStart, handleStop, runtime?.enabled]);
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -274,17 +222,6 @@ export default function ChatbotPage() {
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              variant="outline"
-              onClick={() => {
-                void loadRuntimeStatus(true);
-                void loadMetaStatus();
-              }}
-              disabled={isLoadingRuntime || isSubmitting}
-            >
-              <RefreshCcw className="mr-2 h-4 w-4" />
-              Actualizar
-            </Button>
             {runtime?.provider !== 'meta' && (
               <Button
                 variant="outline"
@@ -295,18 +232,6 @@ export default function ChatbotPage() {
                 Forzar nuevo QR
               </Button>
             )}
-            <Button
-              variant={primaryAction.variant}
-              onClick={() => void primaryAction.onClick()}
-              disabled={isLoadingRuntime || isSubmitting}
-            >
-              {isSubmitting ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <primaryAction.icon className="mr-2 h-4 w-4" />
-              )}
-              {primaryAction.label}
-            </Button>
           </div>
         </CardHeader>
 
@@ -466,6 +391,17 @@ export default function ChatbotPage() {
           )}
         </CardContent>
       </Card>
+
+      <div className="space-y-2">
+        <h2 className="text-xl font-semibold tracking-tight">
+          Conversaciones
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Responde a los clientes que pidieron hablar con un asesor. El bot
+          responde solo los chats en modo Bot.
+        </p>
+      </div>
+      <ChatPanel />
 
       {/* Seccion inactiva: contexto, reglas y preview.
           Comentado para que no aparezca ni se ejecuten sus scripts. */}

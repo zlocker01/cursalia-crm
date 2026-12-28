@@ -70,6 +70,7 @@ export function DashboardLayout({
     }>
   >([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [advisorUnreadCount, setAdvisorUnreadCount] = useState(0);
   const [userId, setUserId] = useState<string | null>(null);
   const userIdRef = useRef<string | null>(null);
   const [appointmentsUserId, setAppointmentsUserId] = useState<string | null>(
@@ -113,6 +114,39 @@ export function DashboardLayout({
   useEffect(() => {
     appointmentsUserIdRef.current = appointmentsUserId;
   }, [appointmentsUserId]);
+
+  // Notificacion de chats que esperan asesor (encuesta ligera cada 10 s).
+  useEffect(() => {
+    let cancelled = false;
+
+    const pollAdvisor = async () => {
+      try {
+        const res = await fetch('/api/chatbot/conversations', {
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const list = Array.isArray(json?.conversations)
+          ? json.conversations
+          : [];
+        const pending = list.filter(
+          (c: any) => c?.mode === 'advisor' && (c?.unreadCount ?? 0) > 0,
+        ).length;
+        if (!cancelled) {
+          setAdvisorUnreadCount(pending);
+        }
+      } catch {
+        // Mejor esfuerzo: el siguiente poll lo reintenta.
+      }
+    };
+
+    void pollAdvisor();
+    const id = window.setInterval(() => void pollAdvisor(), 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -587,9 +621,11 @@ export function DashboardLayout({
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="relative">
                   <Bell className="h-5 w-5" />
-                  {unreadCount > 0 && (
+                  {unreadCount + advisorUnreadCount > 0 && (
                     <span className="absolute -top-1 -right-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-medium text-destructive-foreground">
-                      {unreadCount > 9 ? '9+' : unreadCount}
+                      {unreadCount + advisorUnreadCount > 9
+                        ? '9+'
+                        : unreadCount + advisorUnreadCount}
                     </span>
                   )}
                   <span className="sr-only">Notificaciones</span>
@@ -614,9 +650,31 @@ export function DashboardLayout({
                     </>
                   )}
 
+                {advisorUnreadCount > 0 && (
+                  <>
+                    <DropdownMenuItem
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        router.push('/session/admin/chatbot');
+                      }}
+                      className="flex flex-col items-start gap-0.5"
+                    >
+                      <span className="text-sm font-medium">
+                        {advisorUnreadCount === 1
+                          ? 'Un chat esperando asesor'
+                          : `${advisorUnreadCount} chats esperando asesor`}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        Un cliente pidió hablar con un asesor.
+                      </span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+
                 {notificationsLoading ? (
                   <DropdownMenuItem disabled>Cargando...</DropdownMenuItem>
-                ) : notifications.length === 0 ? (
+                ) : notifications.length === 0 && advisorUnreadCount === 0 ? (
                   <DropdownMenuItem disabled>
                     Sin notificaciones
                   </DropdownMenuItem>

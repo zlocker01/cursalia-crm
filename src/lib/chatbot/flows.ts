@@ -9,6 +9,7 @@ import {
   setCancelFlowState,
 } from '@/lib/chatbot/cancel-data';
 import { formatDurationHours } from '@/lib/duration';
+import { setConversationMode } from '@/lib/chatbot/conversation';
 import type {
   ChatbotBusinessData,
   ChatbotOutgoingMessage,
@@ -78,6 +79,11 @@ const buildScheduleLines = (business: ChatbotBusinessData): string[] =>
 // Sugerencia que se agrega al final de cada respuesta para volver al menu.
 const MENU_HINT =
   'Escribe *menú* para ver las opciones o un número del *1 al 9* para elegir una.';
+
+// Mensaje de cortesia que el bot envia al traspasar la conversacion a un asesor
+// humano. Despues de enviarlo, el bot deja de responder.
+const ADVISOR_HANDOFF_MESSAGE =
+  '👋 Listo, en un momento te atiende un asesor. Yo me quedo por aqui.';
 
 // URL base publica de la app, usada para enlaces de la app.
 const APP_BASE_URL = (
@@ -198,7 +204,7 @@ const MENU_OPTION_KEYWORDS: { option: MenuOption; keywords: string[] }[] = [
   { option: 'cancel', keywords: CANCEL_KEYWORDS },
   {
     option: 'advisor',
-    keywords: ['asesor', 'hablar con alguien', 'hablar con una persona'],
+    keywords: ['asesor', 'humano', 'agente', 'hablar con alguien', 'hablar con una persona'],
   },
   {
     option: 'info',
@@ -437,21 +443,7 @@ const buildOptionMessages = (
     case 'contact':
       return buildContactMessage(business);
     case 'advisor': {
-      const phone = business.contact?.phone?.trim();
-      const email = business.contact?.email?.trim();
-      const channels = [
-        phone && `Llama al *${phone}*.`,
-        email && `Escribe a ${email}.`,
-      ].filter(Boolean);
-      return [
-        [
-          '¿Necesitas atención personal?',
-          channels.length
-            ? channels.join('\n')
-            : 'Por ahora no hay un teléfono ni un correo de asesoría publicado. Escribe *7* para consultar los demás datos de contacto.',
-          MENU_HINT,
-        ].join('\n\n'),
-      ];
+      return [ADVISOR_HANDOFF_MESSAGE];
     }
     default:
       return buildFallbackMessage();
@@ -708,7 +700,11 @@ export const respondToMessage = async (
   hasWelcomed: boolean,
   contactPhone: string,
 ): Promise<ChatbotReply> => {
-  // El flujo de cancelación (multi-turno) tiene prioridad sobre el menú.
+  const normalized = normalizeText(rawMessage);
+
+  // El flujo de cancelación (multi-turno) tiene prioridad: si el cliente está
+  // eligiendo clase o confirmando, su entrada (incluido un número) se interpreta
+  // dentro de ese flujo antes que como petición de asesor.
   const cancelReply = await resolveCancelFlow(
     ownerUserId,
     contactPhone,
@@ -718,6 +714,15 @@ export const respondToMessage = async (
 
   if (cancelReply) {
     return cancelReply;
+  }
+
+  // Traspaso a asesor humano: al elegir "hablar con un asesor" (opcion 8 o
+  // keyword "asesor"/"humano") la conversacion cambia a modo asesor y el bot
+  // deja de responder. El cambio de modo se persiste aqui, en el unico punto
+  // compartido por Baileys y el webhook de Meta.
+  if (resolveMenuOption(normalized) === 'advisor') {
+    await setConversationMode(ownerUserId, contactPhone, 'advisor');
+    return { messages: [ADVISOR_HANDOFF_MESSAGE], hasWelcomed };
   }
 
   const config = await getChatbotRuntimeConfigByUserId(ownerUserId);

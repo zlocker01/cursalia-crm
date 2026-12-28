@@ -10,6 +10,12 @@ import {
   respondToMessage,
 } from '@/lib/chatbot/flows';
 import {
+  appendMessage,
+  getConversationState,
+  recordInboundActivity,
+  touchActivity,
+} from '@/lib/chatbot/conversation';
+import {
   claimMessage,
   cleanupOldProcessedMessages,
   DedupUnavailableError,
@@ -211,7 +217,13 @@ const resolveMediaKind = (message: Record<string, any>): MediaKind => {
 // Procesamiento de un mensaje concreto. Devuelve 'duplicate'/'busy' cuando
 // otro reintento ya se hizo cargo; en caso contrario la respuesta ya salio.
 // ---------------------------------------------------------------------------
-type ProcessOutcome = 'processed' | 'duplicate' | 'busy' | 'bot_off';
+type ProcessOutcome =
+  | 'processed'
+  | 'duplicate'
+  | 'busy'
+  | 'bot_off'
+  | 'advisor'
+  | 'closed';
 
 const processMessage = async (
   config: MetaConfig,
@@ -246,6 +258,47 @@ const processMessage = async (
       return 'bot_off';
     }
 
+    const mode = await getConversationState(ownerUserId, message.from);
+
+    // En modo asesor/cerrada el bot NO responde: solo guarda el mensaje y
+    // actualiza la marca de la ventana de 24 h. Si guardar falla, se lanza
+    // para que Meta reintente y no se pierda el mensaje (el insert es idempotente
+    // por `meta_message_id`, asi que el reintento no duplica).
+    if (mode.mode !== 'bot') {
+      await appendMessage(
+        ownerUserId,
+        message.from,
+        'inbound',
+        message.body,
+        null,
+        message.id,
+      );
+      await recordInboundActivity(ownerUserId, message.from);
+      await finishMessage(message.id);
+      return mode.mode === 'advisor' ? 'advisor' : 'closed';
+    }
+
+    // Modo bot: el historial es secundario, asi que no debe tumbar la
+    // respuesta. Se guarda mejor-esfuerzo.
+    try {
+      await appendMessage(
+        ownerUserId,
+        message.from,
+        'inbound',
+        message.body,
+        null,
+        message.id,
+      );
+    } catch (historyError) {
+      console.error('[chatbot] historial entrante no guardado:', historyError);
+    }
+
+    try {
+      await recordInboundActivity(ownerUserId, message.from);
+    } catch (activityError) {
+      console.error('[chatbot] actividad entrante no guardada:', activityError);
+    }
+
     const hasWelcomed = await getHasWelcomed(ownerUserId, message.from);
 
     const reply =
@@ -267,6 +320,25 @@ const processMessage = async (
       to: message.from,
       messages: reply.messages,
     });
+
+    // Las respuestas del bot se guardan mejor-esfuerzo: si fallan, el mensaje
+    // ya salio y no queremos que un error de historial provoque un reintento
+    // (eso duplicaria la respuesta al cliente).
+    try {
+      for (const outgoing of reply.messages) {
+        const isText = typeof outgoing === 'string';
+        await appendMessage(
+          ownerUserId,
+          message.from,
+          'bot',
+          isText ? outgoing : (outgoing.body ?? null),
+          isText ? null : (outgoing.media ?? null),
+        );
+      }
+      await touchActivity(ownerUserId, message.from);
+    } catch (historyError) {
+      console.error('[chatbot] historial saliente no guardado:', historyError);
+    }
 
     if (reply.hasWelcomed !== hasWelcomed) {
       await setHasWelcomed(ownerUserId, message.from, reply.hasWelcomed);
