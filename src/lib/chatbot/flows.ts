@@ -69,7 +69,15 @@ const buildScheduleLines = (business: ChatbotBusinessData): string[] =>
 
 // Sugerencia que se agrega al final de cada respuesta para volver al menu.
 const MENU_HINT =
-  'Escribe *menú* para ver las opciones o un número del *1 al 8* para elegir una.';
+  'Escribe *menú* para ver las opciones o un número del *1 al 9* para elegir una.';
+
+// URL base publica de la app, usada para enlaces y para la imagen del logo.
+const APP_BASE_URL = (
+  process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
+).replace(/\/+$/, '');
+
+// Logo de la escuela que se envia en la bienvenida (asset servido desde /public).
+const WELCOME_LOGO_URL = `${APP_BASE_URL}/landing-page/logoDark.webp`;
 
 export type MenuOption =
   | 'info'
@@ -79,7 +87,8 @@ export type MenuOption =
   | 'promos'
   | 'services'
   | 'contact'
-  | 'advisor';
+  | 'advisor'
+  | 'cancel';
 
 // Mapa numero -> opcion (menu principal).
 const MENU_OPTION_BY_NUMBER: Record<string, MenuOption> = {
@@ -91,6 +100,7 @@ const MENU_OPTION_BY_NUMBER: Record<string, MenuOption> = {
   '6': 'services',
   '7': 'contact',
   '8': 'advisor',
+  '9': 'cancel',
 };
 
 const GREETING_KEYWORDS = [
@@ -127,12 +137,20 @@ const SERVICES_KEYWORDS = [
 ];
 
 const APPOINTMENT_KEYWORDS = [
-  'cita',
-  'citas',
+  'clase',
+  'clases',
   'agendar',
   'agenda',
   'reservar',
   'reserva',
+];
+
+const CANCEL_KEYWORDS = [
+  'cancelar',
+  'cancelacion',
+  'cancelación',
+  'cancelar clase',
+  'cancelar mi clase',
 ];
 
 const CONTACT_KEYWORDS = [
@@ -171,6 +189,8 @@ const PROMOTIONS_KEYWORDS = [
 
 // Mapa palabra clave -> opcion (para quien prefiere escribir en vez de numerar).
 const MENU_OPTION_KEYWORDS: { option: MenuOption; keywords: string[] }[] = [
+  // Va primero para que "cancelar clase" resuelva a cancelar y no a agendar.
+  { option: 'cancel', keywords: CANCEL_KEYWORDS },
   {
     option: 'advisor',
     keywords: ['asesor', 'hablar con alguien', 'hablar con una persona'],
@@ -183,7 +203,8 @@ const MENU_OPTION_KEYWORDS: { option: MenuOption; keywords: string[] }[] = [
       'conocer',
       'sobre',
       'nosotros',
-      'clinica',
+      'escuela',
+      'gastronomia',
       'acerca',
       'quienes',
     ],
@@ -217,34 +238,32 @@ export const resolveMenuOption = (
 
 const buildMenuMessage = (): string =>
   [
-    `🦷 *${CLINIC_NAME}*`,
+    `🍰 *${CLINIC_NAME}*`,
     '',
-    '¡Hola! Soy el asistente virtual de la clínica. 😊',
+    '¡Hola! Soy el asistente virtual de la escuela de gastronomía. 😊',
     'Elige una opción escribiendo su *número*:',
     '',
-    '1️⃣ Conoce la clínica',
+    '1️⃣ Conoce la escuela',
     '2️⃣ Horarios de atención 🕐',
-    '3️⃣ Agendar una cita 📅',
+    '3️⃣ Agendar una clase 📅',
     '4️⃣ Preguntas frecuentes ❓',
     '5️⃣ Promociones 🎁',
-    '6️⃣ Servicios 🦷',
+    '6️⃣ Servicios 🍽️',
     '7️⃣ Ubicación y contacto 📍',
     '8️⃣ Hablar con un asesor',
+    '9️⃣ Cancelar una clase ❌',
     '',
     MENU_HINT,
   ].join('\n');
 
-// Bienvenida: enviamos la imagen principal (hero) y despues el menu.
+// Bienvenida: enviamos el logo de la escuela y despues el menu.
 export const buildWelcomeMessages = (
-  business: ChatbotBusinessData,
+  _business: ChatbotBusinessData,
 ): ChatbotOutgoingMessage[] => {
-  const messages: ChatbotOutgoingMessage[] = [];
-
-  if (business.heroImage) {
-    messages.push({ media: business.heroImage });
-  }
-
-  messages.push(buildMenuMessage());
+  const messages: ChatbotOutgoingMessage[] = [
+    { media: WELCOME_LOGO_URL },
+    buildMenuMessage(),
+  ];
 
   return messages;
 };
@@ -265,7 +284,7 @@ const buildInfoMessages = (
         : compactText(about.description),
     );
   } else {
-    messages.push('Pronto agregaremos mas informacion sobre la clinica.');
+    messages.push('Pronto agregaremos mas informacion sobre la escuela de gastronomía.');
   }
 
   business.galleryImages
@@ -290,21 +309,43 @@ const buildScheduleMessage = (
   return ['🕐 *Horarios de atención*', ...lines, MENU_HINT];
 };
 
-// Opcion 3: agendar cita, redirigiendo al flujo de citas de la app.
-const APP_BASE_URL = (
-  process.env.NEXT_PUBLIC_BASE_URL ?? 'http://localhost:3000'
-).replace(/\/+$/, '');
-
+// Opcion 3: agendar clase, redirigiendo al flujo de clases de la app.
 const buildAppointmentMessage = (): ChatbotOutgoingMessage[] => {
   const url = `${APP_BASE_URL}/citas`;
 
   const lines = [
-    '📅 *Agenda tu cita*',
-    `Abre el formulario para registrar tu cita: ${url}\nSelecciona un servicio o promoción, consulta las fechas y horarios disponibles y completa tus datos para confirmar la reserva.`,
+    '📅 *Agenda tu clase*',
+    `Abre el formulario para registrar tu clase: ${url}\nSelecciona un servicio o promoción, consulta las fechas y horarios disponibles y completa tus datos para confirmar la reserva.`,
     `La Ley Federal de Protección de Datos Personales en Posesión de los Particulares protege tus datos personales. Consulta nuestro aviso de privacidad completo aquí: ${APP_BASE_URL}/politica-de-uso-y-privacidad`,
     'Si necesitas comunicarte con un asesor, escribe *8*.',
     MENU_HINT,
   ];
+  return [lines.join('\n\n')];
+};
+
+// Opcion 9: cancelar una clase (pasos + datos de contacto).
+const buildCancelMessage = (
+  business: ChatbotBusinessData,
+): ChatbotOutgoingMessage[] => {
+  const phone = business.contact?.phone?.trim();
+  const email = business.contact?.email?.trim();
+
+  const channels = [
+    phone && `• *Por teléfono o WhatsApp:* ${phone}`,
+    email && `• *Por correo:* ${email}`,
+  ].filter(Boolean);
+
+  const lines = [
+    '❌ *Cancelar una clase*',
+    'Para cancelar tu clase, envíanos estos datos:',
+    '• Tu *nombre completo*',
+    '• La *fecha y hora* de la clase que quieres cancelar',
+    channels.length
+      ? `Y contáctanos aquí:\n${channels.join('\n')}`
+      : 'Escribe *8* para hablar con un asesor.',
+    MENU_HINT,
+  ];
+
   return [lines.join('\n\n')];
 };
 
@@ -442,6 +483,8 @@ const buildOptionMessages = (
         ].join('\n\n'),
       ];
     }
+    case 'cancel':
+      return buildCancelMessage(business);
   }
 };
 
