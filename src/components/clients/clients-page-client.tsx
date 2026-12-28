@@ -63,6 +63,10 @@ export default function ClientsPageClient({
     mutate('/api/clients');
   };
 
+  const handleSaveClientSuccess = (updated: Client) => {
+    setSelectedClient(updated);
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
@@ -133,6 +137,7 @@ export default function ClientsPageClient({
                 <ClientDetails
                   client={selectedClient}
                   onDeleteSuccess={handleDeleteClientSuccess}
+                  onSaveSuccess={handleSaveClientSuccess}
                 />
               )}
             </CardContent>

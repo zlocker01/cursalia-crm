@@ -12,12 +12,19 @@ export const getClients = async (): Promise<Client[] | undefined> => {
     const active = (tryStatus.data as Client[]) ?? [];
     if (active.length > 0) return active;
 
-    const fallbackAll = await supabase.from('clients').select('*');
-    if (fallbackAll.error) {
-      console.error('🚀 ~ getClients error:', fallbackAll.error.message);
+    // "status" existe pero no hay activos: filtramos por is_active en vez de
+    // devolver todos, para no incluir a los eliminados.
+    const tryIsActive = await supabase
+      .from('clients')
+      .select('*')
+      .eq('is_active', true);
+
+    if (tryIsActive.error) {
+      console.error('🚀 ~ getClients error:', tryIsActive.error.message);
       return undefined;
     }
-    return (fallbackAll.data as Client[]) ?? [];
+
+    return (tryIsActive.data as Client[]) ?? [];
   }
 
   if (
@@ -36,15 +43,9 @@ export const getClients = async (): Promise<Client[] | undefined> => {
       return undefined;
     }
 
-    const active = (tryIsActive.data as Client[]) ?? [];
-    if (active.length > 0) return active;
-
-    const fallbackAll = await supabase.from('clients').select('*');
-    if (fallbackAll.error) {
-      console.error('🚀 ~ getClients error:', fallbackAll.error.message);
-      return undefined;
-    }
-    return (fallbackAll.data as Client[]) ?? [];
+    // Devolvemos aunque esté vacío: filtrar por is_active ya es la fuente
+    // correcta, y un fallback a "todos" resucitaría a los eliminados.
+    return (tryIsActive.data as Client[]) ?? [];
   }
 
   console.error('🚀 ~ getClients error:', tryStatus.error.message);

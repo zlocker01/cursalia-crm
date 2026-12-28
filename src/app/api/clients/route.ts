@@ -54,10 +54,22 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ clients: activeRes.data ?? [] });
     }
 
+    // La columna "status" no existe: filtramos por is_active para que los
+    // alumnos eliminados (is_active = false) no reaparezcan en la lista.
     const activeFallbackRes = await supabaseAdmin
       .from("clients")
       .select("*")
-      .eq("user_id", ownerUserId);
+      .eq("user_id", ownerUserId)
+      .eq("is_active", true);
+
+    if (activeFallbackRes.error) {
+      // Sin columna is_active tampoco: último recurso, todos los del dueño.
+      const fallbackAll = await supabaseAdmin
+        .from("clients")
+        .select("*")
+        .eq("user_id", ownerUserId);
+      return NextResponse.json({ clients: fallbackAll.data ?? [] });
+    }
 
     return NextResponse.json({ clients: activeFallbackRes.data ?? [] });
   } catch (e: any) {

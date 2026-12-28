@@ -23,6 +23,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import type { Client } from '@/interfaces/client/Client';
+import { mutate } from 'swr';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -66,11 +67,13 @@ function useClientAppointments(clientId: string) {
 interface ClientDetailsProps {
   client: Client;
   onDeleteSuccess?: (clientId: Client['id']) => void;
+  onSaveSuccess?: (client: Client) => void;
 }
 
 export function ClientDetails({
   client,
   onDeleteSuccess,
+  onSaveSuccess,
 }: ClientDetailsProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [activeTab, setActiveTab] = useState('info');
@@ -111,6 +114,10 @@ export function ClientDetails({
         throw new Error('Error al actualizar el alumno');
       }
       setIsEditing(false);
+      // Refresca la lista y el panel con los datos nuevos, para que la
+      // edición se vea al instante y no hasta recargar la página.
+      mutate('/api/clients');
+      onSaveSuccess?.({ ...client, ...data });
       toast({
         title: 'Alumno actualizado',
         description:
