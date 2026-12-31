@@ -64,11 +64,13 @@ export function ChatPanel() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'todos' | 'advisor'>('todos');
 
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesScrollRef = useRef<HTMLDivElement | null>(null);
   // Si el usuario está cerca del final del hilo (para no arrancarlo de una
   // lectura hacia arriba con el auto-scroll).
   const isAtBottomRef = useRef(true);
+  // Último mensaje visto: sirve para detectar cuándo llega un mensaje nuevo y
+  // no hacer scroll en cada poll con el mismo contenido.
+  const lastMessageIdRef = useRef<string | null>(null);
 
   const handleMessagesScroll = () => {
     const el = messagesScrollRef.current;
@@ -126,22 +128,30 @@ export function ChatPanel() {
     return () => window.clearInterval(id);
   }, [selectedPhone, loadDetail]);
 
-  // Auto-scroll al final solo si el usuario ya está cerca del final: así el
-  // poll de cada 4 s no lo arranca de una lectura hacia arriba.
-  useEffect(() => {
-    if (isAtBottomRef.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages]);
-
-  // Al cambiar de chat, vuelve a pegar el scroll al final (sin esperar al poll).
+  // Al cambiar de chat, resetea el ancla y pega el scroll al final.
   useEffect(() => {
     isAtBottomRef.current = true;
+    lastMessageIdRef.current = null;
     const el = messagesScrollRef.current;
     if (el) {
       el.scrollTop = el.scrollHeight;
     }
   }, [selectedPhone]);
+
+  // Auto-scroll solo cuando cambia el último mensaje (no en cada poll con el
+  // mismo contenido) y el usuario está cerca del final.
+  useEffect(() => {
+    const el = messagesScrollRef.current;
+    if (!el) return;
+    const lastId =
+      messages.length > 0 ? messages[messages.length - 1].id : null;
+    const changed = lastId !== lastMessageIdRef.current;
+    lastMessageIdRef.current = lastId;
+
+    if (changed && isAtBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages]);
 
   const handleSelect = (phone: string) => {
     setSelectedPhone(phone);
@@ -412,7 +422,6 @@ export function ChatPanel() {
                   );
                 })
               )}
-              <div ref={messagesEndRef} />
             </div>
 
             <div className="border-t p-3">
