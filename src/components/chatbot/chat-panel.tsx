@@ -65,6 +65,17 @@ export function ChatPanel() {
   const [filter, setFilter] = useState<'todos' | 'advisor'>('todos');
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesScrollRef = useRef<HTMLDivElement | null>(null);
+  // Si el usuario está cerca del final del hilo (para no arrancarlo de una
+  // lectura hacia arriba con el auto-scroll).
+  const isAtBottomRef = useRef(true);
+
+  const handleMessagesScroll = () => {
+    const el = messagesScrollRef.current;
+    if (!el) return;
+    isAtBottomRef.current =
+      el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
 
   const loadList = useCallback(async () => {
     try {
@@ -115,10 +126,22 @@ export function ChatPanel() {
     return () => window.clearInterval(id);
   }, [selectedPhone, loadDetail]);
 
-  // Auto-scroll al final al abrir un chat o al llegar mensajes nuevos.
+  // Auto-scroll al final solo si el usuario ya está cerca del final: así el
+  // poll de cada 4 s no lo arranca de una lectura hacia arriba.
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (isAtBottomRef.current) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
   }, [messages]);
+
+  // Al cambiar de chat, vuelve a pegar el scroll al final (sin esperar al poll).
+  useEffect(() => {
+    isAtBottomRef.current = true;
+    const el = messagesScrollRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [selectedPhone]);
 
   const handleSelect = (phone: string) => {
     setSelectedPhone(phone);
@@ -336,7 +359,11 @@ export function ChatPanel() {
               </div>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-4">
+            <div
+              ref={messagesScrollRef}
+              onScroll={handleMessagesScroll}
+              className="flex-1 space-y-3 overflow-y-auto p-4"
+            >
               {loadingDetail && messages.length === 0 ? (
                 <div className="flex h-full items-center justify-center">
                   <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
