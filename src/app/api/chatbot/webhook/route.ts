@@ -33,6 +33,14 @@ export const maxDuration = 60;
 
 type MediaKind = 'media' | 'document' | 'voice';
 
+// Texto legible para el historial cuando el cliente envía un medio (imagen,
+// documento o nota de voz): así el asesor ve que llegó algo aunque no sea texto.
+const MEDIA_PLACEHOLDER: Record<MediaKind, string> = {
+  media: '📷 Envió una imagen',
+  document: '📄 Envió un documento',
+  voice: '🎤 Envió una nota de voz',
+};
+
 // Cuerpo de respuesta para mensajes que no son texto plano.
 const MEDIA_REPLY_KIND: Record<string, MediaKind> = {
   image: 'media',
@@ -247,6 +255,11 @@ const resolveMediaKind = (message: Record<string, any>): MediaKind => {
   return MEDIA_REPLY_KIND[type] ?? 'media';
 };
 
+// Texto legible para el historial de un mensaje entrante: prefiere el texto o
+// el titulo del boton; si es un medio, usa un marcador ("Envió una imagen").
+const inboundBody = (message: IncomingMessage): string | null =>
+  message.displayBody ?? message.body ?? MEDIA_PLACEHOLDER[message.mediaKind];
+
 // Extrae el texto/medio legible de un mensaje saliente para guardarlo en el
 // historial (los mensajes interactivos se guardan con su texto de cuerpo).
 const outgoingHistory = (
@@ -319,7 +332,7 @@ const processMessage = async (
         ownerUserId,
         message.from,
         'inbound',
-        message.displayBody ?? message.body,
+        inboundBody(message),
         null,
         message.id,
       );
@@ -335,7 +348,7 @@ const processMessage = async (
         ownerUserId,
         message.from,
         'inbound',
-        message.displayBody ?? message.body,
+        inboundBody(message),
         null,
         message.id,
       );

@@ -198,7 +198,7 @@ export function ChatPanel() {
   return (
     <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
       {/* Lista de chats */}
-      <div className="flex h-[640px] flex-col overflow-hidden rounded-lg border">
+      <div className="flex h-[46vh] min-h-[300px] flex-col overflow-hidden rounded-lg border lg:h-[640px]">
         <div className="border-b p-3">
           <div className="flex items-center justify-between">
             <p className="font-medium">Chats</p>
@@ -214,6 +214,7 @@ export function ChatPanel() {
           <div className="mt-2 flex gap-2">
             <Button
               size="sm"
+              className="flex-1"
               variant={filter === 'todos' ? 'default' : 'outline'}
               onClick={() => setFilter('todos')}
             >
@@ -221,6 +222,7 @@ export function ChatPanel() {
             </Button>
             <Button
               size="sm"
+              className="flex-1"
               variant={filter === 'advisor' ? 'default' : 'outline'}
               onClick={() => setFilter('advisor')}
             >
@@ -279,7 +281,7 @@ export function ChatPanel() {
       </div>
 
       {/* Detalle del chat */}
-      <div className="flex h-[640px] flex-col overflow-hidden rounded-lg border">
+      <div className="flex h-[60vh] min-h-[360px] flex-col overflow-hidden rounded-lg border lg:h-[640px]">
         {!selectedPhone ? (
           <div className="flex flex-1 items-center justify-center p-6 text-sm text-muted-foreground">
             Selecciona un chat para ver la conversación.
@@ -305,6 +307,7 @@ export function ChatPanel() {
                   <Button
                     size="sm"
                     variant="outline"
+                    className="flex-1 whitespace-nowrap"
                     onClick={() => void changeMode('advisor')}
                   >
                     Tomar chat
@@ -314,6 +317,7 @@ export function ChatPanel() {
                   <Button
                     size="sm"
                     variant="outline"
+                    className="flex-1 whitespace-nowrap"
                     onClick={() => void changeMode('bot')}
                   >
                     Devolver al bot
@@ -323,6 +327,7 @@ export function ChatPanel() {
                   <Button
                     size="sm"
                     variant="outline"
+                    className="flex-1 whitespace-nowrap"
                     onClick={() => void changeMode('closed')}
                   >
                     Cerrar chat
@@ -411,12 +416,14 @@ export function ChatPanel() {
                       ? 'Ventana de 24 h expirada'
                       : 'Escribe una respuesta…'
                   }
-                  className="min-h-[42px] flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
-                  rows={2}
+                  className="min-h-[44px] flex-1 resize-none rounded-md border bg-background px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
+                  rows={1}
                 />
                 <Button
                   onClick={() => void sendMessage()}
                   disabled={windowExpired || !draft.trim() || sending}
+                  aria-label="Enviar mensaje"
+                  className="h-11 w-11 shrink-0 p-0"
                 >
                   {sending ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
