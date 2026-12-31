@@ -41,6 +41,77 @@ import {
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { createClient } from '@/utils/supabase/client';
+import { toast } from '@/components/ui/use-toast';
+
+// Reproduce un tono corto de notificación con Web Audio (sin archivos). Se usa
+// cuando el app está en primer plano, porque la notificación del sistema solo
+// suena cuando la pestaña/PWA está en segundo plano.
+function playNotificationSound() {
+  try {
+    const Ctx =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.25, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+    [880, 1174.66].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      osc.start(now + i * 0.16);
+      osc.stop(now + i * 0.16 + 0.28);
+    });
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 800);
+  } catch {
+    // Sin audio disponible: la notificación visual sigue funcionando.
+  }
+}
+
+// Emite una notificación: toast en pantalla + sonido, y notificación del
+// sistema cuando la pestaña/PWA está en segundo plano. Solo actúa si el
+// usuario ya concedió el permiso de notificaciones.
+function emitNotification(title: string, body: string, tag?: string) {
+  if (
+    typeof Notification === 'undefined' ||
+    Notification.permission !== 'granted'
+  ) {
+    return;
+  }
+
+  toast({ title, description: body, variant: 'gold' });
+  playNotificationSound();
+
+  if (document.visibilityState !== 'visible') {
+    try {
+      new Notification(title, { body, tag });
+    } catch {
+      // La notificación del sistema puede fallar en HTTP o sin soporte.
+    }
+  }
+}
+
+// Devuelve la marca de tiempo de "última vez que se abrió la campanita". Si
+// aún no existe (primera visita), la inicializa a "ahora" para que la campanita
+// arranque limpia y solo marque las notificaciones realmente nuevas.
+function getLastSeen(uid: string): number {
+  const key = `notif_last_seen_${uid}`;
+  const value = Number(localStorage.getItem(key) || 0);
+  if (!value) {
+    const now = Date.now();
+    localStorage.setItem(key, String(now));
+    return now;
+  }
+  return value;
+}
 
 export function DashboardLayout({
   children,
@@ -78,6 +149,8 @@ export function DashboardLayout({
   );
   const appointmentsUserIdRef = useRef<string | null>(null);
   const refreshNotificationsRef = useRef<(() => void) | null>(null);
+  // Chats de asesor que ya notificamos (para no repetir el aviso en cada poll).
+  const notifiedAdvisorRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const handleScroll = () => {
@@ -120,6 +193,9 @@ export function DashboardLayout({
     let cancelled = false;
 
     const pollAdvisor = async () => {
+      const uid = userIdRef.current;
+      if (!uid) return;
+
       try {
         const res = await fetch('/api/chatbot/conversations', {
           cache: 'no-store',
@@ -129,11 +205,33 @@ export function DashboardLayout({
         const list = Array.isArray(json?.conversations)
           ? json.conversations
           : [];
+
+        // Solo cuentan como "nuevos" los chats de asesor donde el cliente
+        // escribio despues de la ultima vez que se abrio la campanita.
+        const lastSeen = getLastSeen(uid);
+
         const pending = list.filter(
-          (c: any) => c?.mode === 'advisor' && (c?.unreadCount ?? 0) > 0,
-        ).length;
-        if (!cancelled) {
-          setAdvisorUnreadCount(pending);
+          (c: any) =>
+            c?.mode === 'advisor' &&
+            c?.lastClientMessageAt &&
+            Date.parse(c.lastClientMessageAt) > lastSeen,
+        );
+
+        if (cancelled) return;
+        setAdvisorUnreadCount(pending.length);
+
+        // Avisa (una sola vez) por cada chat de asesor nuevo sin notificar.
+        for (const conv of pending) {
+          const key = `${conv.contactPhone}:${conv.lastClientMessageAt}`;
+          if (notifiedAdvisorRef.current.has(key)) continue;
+          notifiedAdvisorRef.current.add(key);
+          emitNotification(
+            'Nuevo chat esperando asesor',
+            conv.clientName
+              ? `${conv.clientName} pidió hablar con un asesor.`
+              : 'Un cliente pidió hablar con un asesor.',
+            `advisor:${conv.contactPhone}`,
+          );
         }
       } catch {
         // Mejor esfuerzo: el siguiente poll lo reintenta.
@@ -222,8 +320,7 @@ export function DashboardLayout({
 
         setNotifications(mapped);
 
-        const lastSeenKey = `notif_last_seen_${uid}`;
-        const lastSeen = Number(localStorage.getItem(lastSeenKey) || 0);
+        const lastSeen = getLastSeen(uid);
         const unread = mapped.filter((n: { created_at?: string }) => {
           const ms = n.created_at ? Date.parse(n.created_at) : 0;
           return ms > lastSeen;
@@ -287,8 +384,7 @@ export function DashboardLayout({
               return;
             upsertNotification(row);
 
-            const lastSeenKey = `notif_last_seen_${uid}`;
-            const lastSeen = Number(localStorage.getItem(lastSeenKey) || 0);
+            const lastSeen = getLastSeen(uid);
             const createdMs = row?.created_at ? Date.parse(row.created_at) : 0;
             const shouldCountAsUnread =
               createdMs > lastSeen && !notificationsOpenRef.current;
@@ -296,18 +392,11 @@ export function DashboardLayout({
               setUnreadCount((c) => Math.min(99, c + 1));
             }
 
-            if (
-              typeof Notification !== 'undefined' &&
-              Notification.permission === 'granted' &&
-              document.visibilityState !== 'visible'
-            ) {
-              try {
-                new Notification('Nueva cita agendada', {
-                  body: `Fecha: ${formatDateTime(row?.start_datetime)}`,
-                  tag: String(row.id),
-                });
-              } catch {}
-            }
+            emitNotification(
+              'Nueva cita agendada',
+              `Fecha: ${formatDateTime(row?.start_datetime)}`,
+              String(row.id),
+            );
           },
         )
         .on(
@@ -615,6 +704,7 @@ export function DashboardLayout({
                   const now = Date.now();
                   localStorage.setItem(`notif_last_seen_${uid}`, String(now));
                   setUnreadCount(0);
+                  setAdvisorUnreadCount(0);
                 }
               }}
             >

@@ -271,6 +271,8 @@ export interface ConversationSummary {
   lastMessageAt: string | null;
   lastMessagePreview: string | null;
   lastMessageDirection: ChatDirection | null;
+  // Última vez que el cliente escribió (marca la ventana de 24 h de Meta).
+  lastClientMessageAt: string | null;
 }
 
 export const listConversations = async (
@@ -354,6 +356,7 @@ export const listConversations = async (
       lastMessageAt: last?.created_at ?? state.last_activity_at ?? null,
       lastMessagePreview: last?.body ?? null,
       lastMessageDirection: (last?.direction as ChatDirection) ?? null,
+      lastClientMessageAt: state.last_client_message_at ?? null,
     };
   });
 
