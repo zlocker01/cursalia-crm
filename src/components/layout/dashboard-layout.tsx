@@ -113,6 +113,16 @@ function getLastSeen(uid: string): number {
   return value;
 }
 
+// Cada notificación se limpia sola 24 horas después de aparecer.
+const NOTIFICATION_TTL_MS = 24 * 60 * 60 * 1000;
+
+const isStaleNotification = (createdAt?: string): boolean => {
+  if (!createdAt) return false;
+  const ms = Date.parse(createdAt);
+  if (Number.isNaN(ms)) return false;
+  return Date.now() - ms > NOTIFICATION_TTL_MS;
+};
+
 export function DashboardLayout({
   children,
   landingId,
@@ -246,6 +256,17 @@ export function DashboardLayout({
     };
   }, []);
 
+  // Limpia cada notificación 24 horas después de aparecer, aunque el usuario
+  // mantenga la pestaña abierta sin recargar.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setNotifications((prev) =>
+        prev.filter((n) => !isStaleNotification(n.created_at)),
+      );
+    }, 60_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const supabase = createClient();
@@ -307,7 +328,9 @@ export function DashboardLayout({
           }))
           .filter(
             (n: any) =>
-              !isTerminalStatus(n.status) && !isExpired(n.end_datetime),
+              !isTerminalStatus(n.status) &&
+              !isExpired(n.end_datetime) &&
+              !isStaleNotification(n.created_at),
           )
           .sort((a: any, b: any) => {
             const am = a.created_at ? Date.parse(a.created_at) : 0;
@@ -359,7 +382,11 @@ export function DashboardLayout({
         };
 
         setNotifications((prev) => {
-          if (isTerminalStatus(item.status) || isExpired(item.end_datetime)) {
+          if (
+            isTerminalStatus(item.status) ||
+            isExpired(item.end_datetime) ||
+            isStaleNotification(item.created_at)
+          ) {
             return prev.filter((p) => p.id !== item.id);
           }
           const next = [item, ...prev.filter((p) => p.id !== item.id)];
